@@ -13,7 +13,8 @@
   .hidden { display:none !important; }
   .cover { min-height:100vh; min-height:100svh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:48px 24px; color:var(--text); text-align:center; position:relative; overflow:hidden; isolation:isolate; background:radial-gradient(ellipse at 50% 45%,var(--card) 0%,var(--bg) 72%); }
   .cover:before { content:""; position:absolute; inset:0; background:var(--cover); background:color-mix(in srgb,var(--cover) 24%,transparent); z-index:1; pointer-events:none; }
-  .cover-content { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; width:min(100%,520px); }
+  .cover-content { position:relative; z-index:3; display:flex; flex-direction:column; align-items:center; width:min(100%,520px); animation:cover-content-in .9s .18s both cubic-bezier(.2,.8,.2,1); }
+  @keyframes cover-content-in { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
   .cover-kicker { color:var(--primary); letter-spacing:.28em; font-size:11px; font-weight:700; text-transform:uppercase; }
   .cover-photo-frame { width:clamp(150px,42vw,220px); aspect-ratio:1; margin:18px 0 8px; padding:7px; border:1px solid var(--accent); border-radius:50%; background:var(--card); box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 18%,transparent),0 12px 32px rgba(45,31,34,.16); }
   .cover-photo { display:block; width:100%; height:100%; border-radius:50%; object-fit:cover; border:2px solid var(--card); }
@@ -23,11 +24,17 @@
   .cover-guest { margin-top:8px; color:var(--muted); font-size:13px; }
   .cover-guest b { display:block; margin-top:2px; color:var(--text); font-size:16px; }
   .cover .btn { border-color:var(--primary); background:var(--primary); color:#fff; }
-  .cover-floral { position:absolute; z-index:2; width:clamp(100px,29vw,190px); height:auto; color:var(--accent); pointer-events:none; opacity:.88; filter:drop-shadow(0 5px 8px rgba(55,35,30,.12)); }
-  .cover-floral.top-left { top:-5px; left:-5px; }
-  .cover-floral.top-right { top:-5px; right:-5px; transform:scaleX(-1); }
-  .cover-floral.bottom-left { bottom:-5px; left:-5px; transform:scaleY(-1); }
-  .cover-floral.bottom-right { right:-5px; bottom:-5px; transform:scale(-1); }
+  .cover-floral { position:absolute; z-index:2; width:clamp(100px,29vw,190px); pointer-events:none; opacity:0; filter:drop-shadow(0 5px 8px rgba(55,35,30,.12)); }
+  .cover-floral svg { display:block; width:100%; height:auto; transform-origin:20% 20%; animation:floral-sway 6s ease-in-out 1.2s infinite alternate; }
+  .cover-floral.top-left { top:-5px; left:-5px; animation:floral-enter-tl 1.1s .12s both cubic-bezier(.2,.8,.2,1); }
+  .cover-floral.top-right { top:-5px; right:-5px; animation:floral-enter-tr 1.1s .28s both cubic-bezier(.2,.8,.2,1); }
+  .cover-floral.bottom-left { bottom:-5px; left:-5px; animation:floral-enter-bl 1.1s .44s both cubic-bezier(.2,.8,.2,1); }
+  .cover-floral.bottom-right { right:-5px; bottom:-5px; animation:floral-enter-br 1.1s .6s both cubic-bezier(.2,.8,.2,1); }
+  @keyframes floral-enter-tl { from { opacity:0; transform:translate(-24px,-20px) scale(.76); } to { opacity:.9; transform:translate(0) scale(1); } }
+  @keyframes floral-enter-tr { from { opacity:0; transform:translate(24px,-20px) scale(.76); } to { opacity:.9; transform:scaleX(-1); } }
+  @keyframes floral-enter-bl { from { opacity:0; transform:translate(-24px,20px) scale(.76); } to { opacity:.9; transform:scaleY(-1); } }
+  @keyframes floral-enter-br { from { opacity:0; transform:translate(24px,20px) scale(.76); } to { opacity:.9; transform:scale(-1); } }
+  @keyframes floral-sway { to { transform:rotate(2deg) translateY(2px); } }
   .bgvid { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
   .guest { margin-top:24px; font-size:14px; }
   .guest b { display:block; font-size:18px; margin-top:4px; }
@@ -100,9 +107,9 @@
   @media (max-width:820px) { .para { background-attachment:scroll; } }
   @media (max-width:480px) { .card:before, .card:after { width:32px; opacity:.3; } .music { right:12px; bottom:12px; width:52px; height:52px; } .record { width:38px; height:38px; } }
   @media (prefers-reduced-motion:reduce) { .card:before, .card:after, .music.is-playing .record { animation:none; } }
-  @media (max-width:480px) { .cover { min-height:100svh; padding:42px 18px; } .cover-floral { width:clamp(92px,29vw,138px); opacity:.78; } .cover-intro { max-width:340px; font-size:12px; } }
+  @media (max-width:480px) { .cover { min-height:100svh; padding:42px 18px; } .cover-floral { width:clamp(92px,29vw,138px); } .cover-intro { max-width:340px; font-size:12px; } }
   @media (max-height:680px) and (min-width:481px) { .cover { min-height:680px; padding-top:32px; padding-bottom:32px; } .cover-photo-frame { width:150px; margin:12px 0 4px; } }
-  @media (prefers-reduced-motion:reduce) { .cover-floral { animation:none !important; } }
+  @media (prefers-reduced-motion:reduce) { .cover-content, .cover-floral, .cover-floral svg { animation:none !important; } .cover-floral { opacity:.88; } .cover-floral.top-left { transform:none; } .cover-floral.top-right { transform:scaleX(-1); } .cover-floral.bottom-left { transform:scaleY(-1); } .cover-floral.bottom-right { transform:scale(-1); } }
 </style>
 </head>
 <body>
@@ -299,7 +306,8 @@ function transferBlock(d) {
 function render(d) {
   applyTheme(d.tema);
   const floralCorner = `
-    <svg class="cover-floral" viewBox="0 0 180 190" aria-hidden="true">
+    <div class="cover-floral">
+    <svg viewBox="0 0 180 190" aria-hidden="true">
       <path d="M5 5c57 17 70 66 108 91 19 13 39 19 62 20" fill="none" stroke="var(--leaf)" stroke-width="3" stroke-linecap="round"/>
       <path d="M25 25C7 8 11 1 32 10c13 6 15 15 5 24M56 48C35 30 39 22 61 33c14 7 15 17 5 25M83 75C63 53 68 47 88 58c13 7 14 17 4 25M117 101c-5-26 2-29 15-10 8 12 4 21-10 23M145 113c-1-25 7-28 17-8 6 13 1 21-13 22" fill="var(--leaf)"/>
       <g fill="var(--accent)">
@@ -307,15 +315,26 @@ function render(d) {
         <ellipse cx="52" cy="111" rx="8" ry="15" transform="rotate(35 52 111)"/>
         <ellipse cx="52" cy="111" rx="8" ry="15" transform="rotate(105 52 111)"/>
         <ellipse cx="52" cy="111" rx="8" ry="15" transform="rotate(175 52 111)"/>
+        <ellipse cx="52" cy="111" rx="5" ry="11" transform="rotate(0 52 111)" fill="var(--primary)" opacity=".72"/>
+        <ellipse cx="52" cy="111" rx="5" ry="11" transform="rotate(60 52 111)" fill="var(--primary)" opacity=".72"/>
+        <ellipse cx="52" cy="111" rx="5" ry="11" transform="rotate(120 52 111)" fill="var(--primary)" opacity=".72"/>
         <circle cx="52" cy="111" r="6" fill="var(--primary)"/>
         <ellipse cx="112" cy="48" rx="7" ry="13" transform="rotate(-35 112 48)"/>
         <ellipse cx="112" cy="48" rx="7" ry="13" transform="rotate(35 112 48)"/>
         <ellipse cx="112" cy="48" rx="7" ry="13" transform="rotate(105 112 48)"/>
         <ellipse cx="112" cy="48" rx="7" ry="13" transform="rotate(175 112 48)"/>
+        <ellipse cx="112" cy="48" rx="4" ry="9" transform="rotate(0 112 48)" fill="var(--primary)" opacity=".72"/>
+        <ellipse cx="112" cy="48" rx="4" ry="9" transform="rotate(60 112 48)" fill="var(--primary)" opacity=".72"/>
+        <ellipse cx="112" cy="48" rx="4" ry="9" transform="rotate(120 112 48)" fill="var(--primary)" opacity=".72"/>
         <circle cx="112" cy="48" r="5" fill="var(--primary)"/>
       </g>
+      <path d="M8 145c23-20 42-26 64-25M10 151c23-13 43-16 67-13M13 158c24-6 44-7 67-2M19 165c22 0 41 4 61 11" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <circle cx="33" cy="72" r="5" fill="var(--accent)"/><circle cx="25" cy="83" r="4" fill="var(--primary)"/><circle cx="39" cy="88" r="4" fill="var(--accent)"/>
       <path d="M12 67c9-16 20-16 25-2-9 12-18 12-25 2Zm79 49c14-11 24-7 21 8-12 8-20 5-21-8Zm43-68c15-9 24-4 18 10-13 6-21 2-18-10Z" fill="var(--leaf)" opacity=".8"/>
     </svg>`;
+  const floralCorners = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
+    .map(position => floralCorner.replace('cover-floral', `cover-floral ${position}`).replace('</svg>', '</svg></div>'))
+    .join('');
   const videoBg = d.bgTipe === 'video' && d.bgUrl
     ? `<video class="bgvid" src="${esc(d.bgUrl)}" autoplay muted loop playsinline></video>` : '';
   const coverBg = d.bgTipe !== 'video' && d.bgUrl ? `background-image:url('${esc(d.bgUrl)}')` : '';
@@ -325,7 +344,7 @@ function render(d) {
   const cover = `
     <section class="cover" id="cover" style="${coverBg}">
       ${videoBg}
-      ${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map(position => floralCorner.replace('cover-floral"', `cover-floral ${position}"`)).join('')}
+      ${floralCorners}
       <div class="cover-content">
         <p class="cover-kicker">Dengan hormat kami mengundang</p>
         ${photo}
