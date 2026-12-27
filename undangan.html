@@ -51,6 +51,14 @@
   .form input, .form select, .form textarea { width:100%; margin-top:6px; padding:10px 12px; border:1px solid #e5d9d4; border-radius:12px; font:inherit; background:#fff; color:var(--text); }
   .radios { display:flex; gap:10px; margin-top:8px; }
   .radios label { flex:1; margin:0; border:1px solid #e5d9d4; border-radius:12px; padding:10px; text-align:center; font-weight:400; cursor:pointer; }
+  .rsvp-panel { text-align:left; }
+  .wish-history { margin-top:24px; padding-top:20px; border-top:1px solid rgba(127,127,127,.16); }
+  .wish-list { max-height:min(420px,60vh); overflow-y:auto; overscroll-behavior:contain; padding:2px 6px 2px 2px; margin-top:10px; }
+  .wish-entry { margin-top:8px; padding:12px 14px; border-radius:16px; background:var(--bg); text-align:left; }
+  .wish-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .wish-status { color:var(--muted); font-size:12px; }
+  .wish-message { margin-top:6px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .wish-time { margin-top:6px; color:var(--muted); font-size:11px; }
   .submit { width:100%; margin-top:18px; padding:12px; border:none; border-radius:12px; background:var(--primary); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
   .note { margin-top:14px; font-size:13px; color:var(--muted); }
   .rek { font-family:var(--title); font-size:22px; color:var(--primary); letter-spacing:.05em; }
@@ -207,52 +215,48 @@ function paraImage(d) {
 }
 
 function rsvpBlock(d) {
-  if (!d.kode) {
-    return `<section class="sec"><div class="wrap"><p class="orn">${esc(TEXT.rsvp).toUpperCase()}</p>
-      <p class="note">Silakan buka undangan melalui link khusus yang dikirim untuk Anda agar dapat mengonfirmasi kehadiran.</p></div></section>`;
-  }
-  const label = { 'Hadir': 'Terima kasih, sampai jumpa!', 'Tidak Hadir': 'Terima kasih atas konfirmasinya.', 'Belum Tahu': 'Terima kasih, kami tunggu kabar Anda.' };
-  const sudah = d.rsvp
-    ? `<div class="card"><p class="big">${esc(label[d.rsvp] || 'Terima kasih.')}</p>
-       <p class="muted">Status: ${esc(d.rsvp)}${d.rsvp === 'Hadir' ? ` (${esc(d.jumlahHadir)} orang)` : ''}</p>
-       <p class="note">Mengubah jawaban? Isi kembali form di bawah.</p></div>` : '';
   const max = Math.max(1, d.pax);
-  return `<section class="sec"><div class="wrap">
-    <p class="orn">${esc(TEXT.rsvp).toUpperCase()}</p>
-    ${sudah}
-    <div class="card form" id="rsvp-card">
+  const form = d.kode ? `
+    <div class="form" id="rsvp-card">
       <label>Apakah Anda akan hadir?</label>
       <div class="radios">
-        <label><input type="radio" name="status" value="Hadir" checked style="width:auto;margin-right:6px"/>Hadir</label>
-        <label><input type="radio" name="status" value="Tidak Hadir" style="width:auto;margin-right:6px"/>Tidak hadir</label>
-        <label><input type="radio" name="status" value="Belum Tahu" style="width:auto;margin-right:6px"/>Belum tahu</label>
+        <label><input type="radio" name="status" value="Hadir" ${!d.rsvp || d.rsvp === 'Hadir' ? 'checked' : ''} style="width:auto;margin-right:6px"/>Hadir</label>
+        <label><input type="radio" name="status" value="Tidak Hadir" ${d.rsvp === 'Tidak Hadir' ? 'checked' : ''} style="width:auto;margin-right:6px"/>Tidak hadir</label>
+        <label><input type="radio" name="status" value="Belum Tahu" ${d.rsvp === 'Belum Tahu' ? 'checked' : ''} style="width:auto;margin-right:6px"/>Belum tahu</label>
       </div>
-      <div id="rsvp-jumlah-wrap">
+      <div id="rsvp-jumlah-wrap" class="${d.rsvp && d.rsvp !== 'Hadir' ? 'hidden' : ''}">
         <label>Jumlah yang hadir</label>
-        <select id="rsvp-jumlah">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1} orang</option>`).join('')}</select>
+        <select id="rsvp-jumlah">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}" ${Number(d.jumlahHadir) === i + 1 ? 'selected' : ''}>${i + 1} orang</option>`).join('')}</select>
       </div>
       <label>${esc(TEXT.ucapan)} (opsional)</label>
-      <textarea id="rsvp-ucapan" rows="3" maxlength="300" placeholder="Tulis ucapan dan doa untuk kedua mempelai"></textarea>
+      <textarea id="rsvp-ucapan" rows="3" maxlength="300" placeholder="Tulis ucapan dan doa untuk kedua mempelai">${esc(d.ucapan)}</textarea>
       <button class="submit" id="rsvp-btn">Kirim</button>
-      <p class="note" id="rsvp-msg"></p>
-    </div></div></section>`;
+      <p class="note" id="rsvp-msg">${d.rsvp ? esc(thankYouMessage(d.rsvp)) : ''}</p>
+    </div>` : '<p class="note">Silakan buka undangan melalui link khusus yang dikirim untuk Anda agar dapat mengonfirmasi kehadiran.</p>';
+  const history = d.ucapanList.length ? `
+    <div class="wish-history">
+      <p class="orn">${esc(TEXT.ucapan).toUpperCase()}</p>
+      <div class="wish-list" id="wish-history-list">${renderUcapanHistory(d.ucapanList)}</div>
+    </div>` : '';
+  return `<section class="sec"><div class="wrap">
+    <p class="orn">${esc(TEXT.rsvp).toUpperCase()}</p>
+    <div class="card rsvp-panel">${form}${history}</div>
+  </div></section>`;
 }
 
-function ucapanBlock(d) {
-  if (!d.ucapanList.length) return '';
-  const cards = d.ucapanList.map(u => `
-    <div class="card" style="text-align:left;margin-top:12px;padding:18px">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-        <b>${esc(u.nama)}</b>
-        <span class="note" style="margin:0">${esc(u.status || 'Belum menjawab')}</span>
-      </div>
-      <p style="margin-top:8px">${esc(u.ucapan)}</p>
-      ${u.waktu ? `<p class="note" style="margin-top:8px;font-size:11px">${esc(new Date(u.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</p>` : ''}
-    </div>`).join('');
-  return `<section class="sec"><div class="wrap">
-    <p class="orn">${esc(TEXT.ucapan).toUpperCase()}</p>
-    <div style="max-height:420px;overflow:auto;padding-right:4px">${cards}</div>
-  </div></section>`;
+function renderUcapanHistory(list) {
+  return list.map(u => `
+    <article class="wish-entry">
+      <div class="wish-head"><b>${esc(u.nama)}</b><span class="wish-status">${esc(u.status || 'Belum menjawab')}</span></div>
+      <p class="wish-message">${esc(u.ucapan)}</p>
+      ${u.waktu ? `<p class="wish-time">${esc(new Date(u.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</p>` : ''}
+    </article>`).join('');
+}
+
+function thankYouMessage(status) {
+  if (status === 'Hadir') return 'Terima kasih atas konfirmasi kehadirannya. Sampai jumpa!';
+  if (status === 'Tidak Hadir') return 'Terima kasih atas konfirmasinya.';
+  return 'Terima kasih, kami tunggu kabar selanjutnya.';
 }
 
 function transferBlock(d) {
@@ -334,7 +338,7 @@ function render(d) {
         <h2 class="names">${esc(d.pria)} &amp; ${esc(d.wanita)}</h2>
         <p class="muted">Putra dan Putri Tercinta</p>
       </div></section>
-      ${pembuka}${countdown}${venue}${galeri}${rsvpBlock(d)}${ucapanBlock(d)}${transferBlock(d)}${kutipan}
+      ${pembuka}${countdown}${venue}${galeri}${rsvpBlock(d)}${transferBlock(d)}${kutipan}
       <footer><p>${esc(TEXT.footer)}</p><p style="margin-top:12px">${esc(d.pria)} &amp; ${esc(d.wanita)}</p></footer>
     </main>
     ${d.musik ? '<button class="music" id="music-btn" type="button" aria-label="Putar musik" aria-pressed="false"><span class="record" aria-hidden="true"></span></button>' : ''}`;
@@ -396,8 +400,24 @@ async function kirimRsvp(d) {
       });
       res = await response.json();
     }
-    msg.textContent = res && res.message ? res.message : 'Gagal mengirim. Coba lagi.';
-    if (res && res.status === 'success') { d.rsvp = status; d.jumlahHadir = res.jumlah; }
+    if (res && res.status === 'success') {
+      d.rsvp = status;
+      d.jumlahHadir = res.jumlah;
+      d.ucapan = payload.ucapan;
+      msg.textContent = thankYouMessage(status);
+      if (payload.ucapan) {
+        d.ucapanList = [{ nama: d.tamu, status, ucapan: payload.ucapan, waktu: Date.now() }, ...d.ucapanList.filter(u => u.nama !== d.tamu)].slice(0, 60);
+        let history = document.getElementById('wish-history-list');
+        if (!history) {
+          const panel = document.querySelector('.rsvp-panel');
+          if (panel) panel.insertAdjacentHTML('beforeend', `<div class="wish-history"><p class="orn">${esc(TEXT.ucapan).toUpperCase()}</p><div class="wish-list" id="wish-history-list">${renderUcapanHistory(d.ucapanList)}</div></div>`);
+          history = document.getElementById('wish-history-list');
+        }
+        if (history) history.innerHTML = renderUcapanHistory(d.ucapanList);
+      }
+    } else {
+      msg.textContent = res && res.message ? res.message : 'Gagal mengirim. Coba lagi.';
+    }
   } catch (err) {
     msg.textContent = 'Gagal mengirim konfirmasi. Coba lagi beberapa saat.';
   }
