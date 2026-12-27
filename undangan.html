@@ -387,7 +387,13 @@ async function kirimRsvp(d) {
       const raw = await new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail).gasPostPayload(JSON.stringify(payload)));
       res = typeof raw === 'string' ? JSON.parse(raw) : raw;
     } else {
-      res = await (await fetch(window.__GAS_EXEC_URL__, { method: 'POST', body: JSON.stringify(payload) })).json();
+      const apiUrl = window.__GAS_EXEC_URL__ || INVITATION_API_URL;
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      res = await response.json();
     }
     msg.textContent = res && res.message ? res.message : 'Gagal mengirim. Coba lagi.';
     if (res && res.status === 'success') { d.rsvp = status; d.jumlahHadir = res.jumlah; }
