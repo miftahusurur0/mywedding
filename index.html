@@ -676,11 +676,14 @@
       if (st) st.textContent = 'Mengunggah ' + file.name + '...';
       try {
         const b64 = await fileToBase64(file, isImg);
-        const res = await callGasRun('uploadFile', JSON.stringify({
+        const uploadPayload = {
           token: AUTH_TOKEN, data: b64,
           name: isImg ? 'foto.jpg' : file.name,
           mime: isImg ? 'image/jpeg' : file.type
-        }));
+        };
+        const res = isGasIframe()
+          ? await callGasRun('uploadFile', JSON.stringify(uploadPayload))
+          : await apiPost({ action: 'uploadFile', ...uploadPayload });
         if (!okResp(res)) { if (st) st.textContent = ''; return; }
         const el = document.getElementById(id);
         el.value = multiple && el.value.trim() ? el.value.trim() + ', ' + res.url : res.url;

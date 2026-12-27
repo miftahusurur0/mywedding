@@ -465,6 +465,14 @@ function processPostPayload(payload) {
   const session = verifyToken(token);
   if (!session) throw new Error('Sesi berakhir, silakan login kembali');
 
+  if (action === 'uploadFile') {
+    return JSON.parse(uploadFile(JSON.stringify({
+      token: token,
+      data: payload.data,
+      name: payload.name,
+      mime: payload.mime
+    })));
+  }
   if (action === 'regenKode') return regenKode_(session.spaceId, id);
   if (action === 'setSlug') {
     return { status: 'success', slug: setSlug_(session.spaceId, data && data.slug) };
