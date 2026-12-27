@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WeddingPlan — Tabungan & Persiapan Nikah</title>
+  <meta name="theme-color" content="#7c2235" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #faf6f3; color: #2d1f22; }
+    .font-serif-title { font-family: 'Playfair Display', serif; }
+    .bg-maroon-gradient { background: linear-gradient(135deg, #6e1c2f 0%, #9b3048 100%); }
+    @media (max-width: 768px) { .main-content { padding-bottom: 92px; } }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- AUTH GATE (Tampil penuh sampai daftar/login & OTP selesai) -->
+  <div id="auth-gate" class="min-h-screen flex items-center justify-center p-4 bg-[#faf6f3]">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 border border-rose-100 shadow-lg space-y-4">
+      <div>
+        <h1 class="font-serif-title text-2xl font-bold text-[#7c2235]">WeddingPlan</h1>
+        <p class="text-xs text-gray-500 mt-1">Halaman aplikasi hanya terbuka setelah daftar/login akun.</p>
+      </div>
+
+      <div class="flex gap-2 bg-rose-50 p-1 rounded-xl text-xs font-semibold">
+        <button type="button" onclick="setAuthMode('loginEmail')" id="btn-mode-login" class="flex-1 py-2 rounded-lg bg-white text-[#7c2235] shadow-sm">Login Email</button>
+        <button type="button" onclick="setAuthMode('registerEmail')" id="btn-mode-reg" class="flex-1 py-2 rounded-lg text-gray-600">Daftar Email</button>
+      </div>
+
+      <form id="auth-form" class="space-y-3">
+        <div id="auth-name-wrap" class="hidden">
+          <label class="text-xs font-semibold">Nama Lengkap</label>
+          <input name="nama" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" placeholder="Nama kamu" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold">Email</label>
+          <input type="email" name="email" required class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" placeholder="nama@email.com" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold">Password</label>
+          <div class="relative">
+            <input type="password" name="password" required minlength="6" class="w-full px-3.5 py-2 pr-16 border border-gray-200 rounded-xl text-sm" placeholder="Minimal 6 karakter" />
+            <button type="button" id="pwd-toggle" onclick="togglePwd()" aria-label="Lihat password" class="absolute right-2 top-1/2 -translate-y-1/2 text-[#7c2235] p-1.5 rounded-lg hover:bg-rose-50"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+        <button type="submit" id="auth-submit" class="w-full py-2.5 bg-[#7c2235] hover:bg-[#5e1726] text-white font-semibold rounded-xl text-sm">Masuk</button>
+      </form>
+
+<div id="otp-box" class="hidden bg-rose-50/70 p-3.5 rounded-2xl space-y-2.5 border border-rose-100">
+          <p class="text-xs font-semibold text-[#7c2235]">Verifikasi Email</p>
+          <p id="otp-email-label" class="text-[11px] text-gray-500"></p>
+          <input id="otp-code-input" maxlength="6" inputmode="numeric" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm tracking-widest bg-white text-center" placeholder="123456" />
+          <button type="button" onclick="verifyOtpCode()" class="w-full py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">Verifikasi &amp; Buat Akun</button>
+          <button type="button" onclick="resendOtpCode()" class="w-full py-2 text-xs font-semibold text-[#7c2235]">Kirim ulang kode</button>
+        </div>
+    </div>
+  </div>
+  <!-- APP SHELL (Tersembunyi sebelum autentikasi sukses) -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+    <aside class="hidden md:flex flex-col w-64 bg-white border-r border-rose-100 min-h-screen sticky top-0 p-5 shrink-0">
+      <div class="mb-8">
+        <div class="flex items-center gap-2 text-[#7c2235] font-bold text-lg">
+          <i data-lucide="heart" class="w-6 h-6 fill-[#7c2235]"></i>
+          <span class="font-serif-title text-xl">WeddingPlan</span>
+        </div>
+        <p id="sidebar-couple" class="text-xs text-gray-500 mt-1">Memuat...</p>
+      </div>
+      <nav class="space-y-1.5 flex-1">
+        <button onclick="switchTab('tabungan')" data-tab="tabungan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i data-lucide="coins" class="w-4 h-4"></i> Tabungan Nikah</button>
+        <button onclick="switchTab('budget')" data-tab="budget" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i data-lucide="wallet" class="w-4 h-4"></i> Budget & Cicilan</button>
+        <button onclick="switchTab('seserahan')" data-tab="seserahan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i data-lucide="gift" class="w-4 h-4"></i> Seserahan</button>
+        <button onclick="switchTab('vendor')" data-tab="vendor" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i data-lucide="store" class="w-4 h-4"></i> Vendor Manager</button>
+        <button onclick="switchTab('tamu')" data-tab="tamu" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i data-lucide="users" class="w-4 h-4"></i> Daftar Tamu</button>
+        <button onclick="switchTab('undangan')" data-tab="undangan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i data-lucide="mail-open" class="w-4 h-4"></i> Undangan Digital</button>
+        <button onclick="switchTab('kua')" data-tab="kua" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i data-lucide="file-check-2" class="w-4 h-4"></i> Berkas KUA</button>
+      </nav>
+      <div class="space-y-2 mt-4">
+        <button onclick="openPartnerModal()" class="w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-[#7c2235] bg-rose-50 hover:bg-rose-100"><i data-lucide="users-round" class="w-4 h-4"></i> Akun Pasangan</button>
+        <button onclick="openSettingsModal()" class="w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200"><i data-lucide="settings" class="w-4 h-4"></i> Pengaturan</button>
+        <button onclick="logout()" class="w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50"><i data-lucide="log-out" class="w-4 h-4"></i> Keluar Akun</button>
+      </div>
+    </aside>
+
+    <main class="flex-1 main-content p-4 md:p-8 max-w-5xl mx-auto w-full">
+      <header class="flex items-center justify-between mb-6 md:mb-8 gap-2">
+        <div>
+          <h1 id="page-title" class="font-serif-title text-2xl md:text-3xl font-bold text-[#2d1f22]">Tabungan Nikah</h1>
+          <p id="header-subtitle" class="text-xs md:text-sm text-gray-500 mt-0.5">Memuat...</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="fetchData()" class="p-2.5 bg-white rounded-full shadow-sm border border-rose-100 text-[#7c2235]"><i data-lucide="refresh-cw" id="refresh-icon" class="w-4 h-4"></i></button>
+          <button onclick="openPartnerModal()" class="md:hidden p-2.5 bg-white rounded-full shadow-sm border border-rose-100 text-[#7c2235]"><i data-lucide="users-round" class="w-4 h-4"></i></button>
+          <button onclick="openSettingsModal()" class="md:hidden p-2.5 bg-white rounded-full shadow-sm border border-rose-100 text-gray-600"><i data-lucide="settings" class="w-4 h-4"></i></button>
+          <button onclick="logout()" class="md:hidden px-2.5 py-2 text-xs text-red-600 bg-red-50 rounded-xl">Keluar</button>
+        </div>
+      </header>
+
+      <section id="tab-tabungan" class="tab-section space-y-5">
+        <div class="bg-maroon-gradient text-white rounded-3xl p-6 shadow-lg">
+          <p class="text-[11px] uppercase tracking-wider opacity-80 font-semibold">Total Dana Tabungan Nikah Terkumpul</p>
+          <div class="flex flex-wrap items-baseline gap-3 mt-1">
+            <h2 id="total-tabungan" class="font-serif-title text-3xl md:text-4xl font-bold">Rp 0</h2>
+            <span id="persen-tabungan" class="text-xs bg-white/20 px-2.5 py-1 rounded-full font-semibold">0% Tercapai</span>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs opacity-90">
+            <div><span>TARGET DANA: </span><strong id="target-dana-label" class="text-sm ml-1">Belum diatur</strong></div>
+            <span id="sisa-bulan-label">Tanggal nikah belum diatur</span>
+          </div>
+          <div class="w-full h-2.5 bg-white/20 rounded-full mt-3 overflow-hidden"><div id="bar-tabungan" class="h-full bg-gradient-to-r from-amber-300 to-emerald-400 rounded-full" style="width:0%"></div></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-rose-100 shadow-sm"><p class="text-xs font-semibold text-gray-500">Kekurangan Dana</p><h3 id="kekurangan-dana" class="text-xl font-bold text-[#d9822b] mt-1">Rp 0</h3></div>
+          <div class="bg-white rounded-2xl p-5 border border-rose-100 shadow-sm"><p class="text-xs font-semibold text-gray-500">Rekomendasi Nabung / Bulan</p><h3 id="rekomendasi-bulan" class="text-xl font-bold text-[#7c2235] mt-1">Rp 0</h3></div>
+        </div>
+        <div class="bg-white rounded-3xl p-5 md:p-6 border border-rose-100 shadow-sm">
+          <div class="flex items-center justify-between mb-4"><h3 class="font-serif-title text-lg font-bold">Porsi Kontribusi Pasangan</h3><button onclick="openAddTabungan()" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">+ Setor</button></div>
+          <div id="partner-list" class="space-y-2.5"></div>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-sm"><h3 class="font-bold text-sm mb-3">Riwayat Setoran</h3><div id="riwayat-tabungan" class="divide-y divide-gray-100 text-sm"></div></div>
+      </section>
+
+      <section id="tab-budget" class="tab-section hidden space-y-4">
+        <div class="flex items-center justify-between"><div class="text-xs text-gray-500">Terpakai: <strong id="budget-total-terpakai" class="text-[#7c2235]">Rp 0</strong> / <span id="budget-total-jatah">Rp 0</span></div><button onclick="openAddBudget()" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">+ Kategori</button></div>
+        <div id="budget-list" class="space-y-3"></div>
+      </section>
+      <section id="tab-seserahan" class="tab-section hidden space-y-4"><div class="flex justify-end"><button onclick="openAddSeserahan()" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">+ Item</button></div><div id="seserahan-list" class="space-y-2.5"></div></section>
+      <section id="tab-vendor" class="tab-section hidden space-y-4"><div class="flex justify-end"><button onclick="openAddVendor()" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">+ Vendor</button></div><div id="vendor-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></section>
+      <section id="tab-tamu" class="tab-section hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-rose-100 p-5 space-y-3">
+          <h2 class="font-serif-title text-lg font-bold text-[#7c2235]">Daftar Tamu</h2>
+          <p class="text-xs text-gray-600 leading-relaxed">Setiap tamu punya <b>link undangan sendiri</b>. Klik <b>Kirim WhatsApp</b> untuk membuka chat dengan pesan undangan yang sudah terisi, lalu tinggal tekan kirim.</p>
+          <div class="flex flex-col md:flex-row gap-2 pt-1">
+            <input id="tamu-search" oninput="renderAll()" placeholder="Cari nama tamu..." class="flex-1 px-3.5 py-2 border border-gray-200 rounded-xl text-sm" />
+            <button onclick="openAddTamu()" class="px-4 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">+ Tambah Tamu</button>
+          </div>
+          <p id="tamu-count" class="text-xs text-gray-500"></p>
+        </div>
+        <div id="tamu-list" class="bg-white rounded-2xl border border-rose-100 divide-y divide-gray-100"></div>
+      </section>
+      <section id="tab-undangan" class="tab-section hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-rose-100 p-5 space-y-3">
+          <h2 class="font-serif-title text-lg font-bold text-[#7c2235]">1. Alamat Undangan & Link Tamu</h2>
+          <p class="text-xs text-gray-600 leading-relaxed">Alamat (slug) adalah nama pendek di link, misalnya <b>budi-siti</b>. Huruf kecil, angka, dan tanda strip (-), tanpa spasi. Alamat bisa diubah kapan saja, tetapi link lama akan berhenti berfungsi setelah diubah.</p>
+          <div class="flex flex-col md:flex-row gap-2">
+            <input id="u_slug" oninput="updateSlugPreview()" placeholder="contoh: budi-siti" class="flex-1 px-3.5 py-2 border border-gray-200 rounded-xl text-sm" />
+            <button onclick="buatSlugOtomatis()" class="px-3.5 py-2 border border-[#7c2235] text-[#7c2235] text-xs font-semibold rounded-xl whitespace-nowrap">Buat dari nama pasangan</button>
+          </div>
+          <p id="slug-preview" class="text-xs bg-rose-50 p-3 rounded-xl break-all"></p>
+          <div class="flex flex-wrap gap-2 items-center">
+            <a id="u-preview" target="_blank" rel="noopener" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">Lihat undangan</a>
+            <span class="text-[11px] text-gray-500">Simpan dulu agar link aktif.</span>
+          </div>
+          <div class="pt-2">
+            <p class="text-xs font-semibold mb-1">Link per tamu (diambil dari Daftar Tamu)</p>
+            <div id="u-tamu-links"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-rose-100 p-5 space-y-4">
+          <h2 class="font-serif-title text-lg font-bold text-[#7c2235]">2. Pilih Tema</h2>
+          <select id="u_tema" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm">
+            <option value="elegan">Elegan — maroon dan emas</option>
+            <option value="modern">Modern — hitam dan emas</option>
+            <option value="rustic">Rustic — hijau dan krem</option>
+            <option value="floral">Floral — pink lembut</option>
+            <option value="malam">Malam — biru navy dan emas</option>
+            <option value="minimal">Minimalis — putih dan abu</option>
+          </select>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-rose-100 p-5 space-y-4">
+          <h2 class="font-serif-title text-lg font-bold text-[#7c2235]">3. Data Mempelai & Acara</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div><label class="text-xs font-semibold">Nama Pria</label><input id="u_pria" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Nama Wanita</label><input id="u_wanita" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Tanggal Acara</label><input type="date" id="u_tanggal" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Jam (WIB)</label><input type="time" id="u_waktu" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Nama Gedung / Tempat</label><input id="u_venue" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Link Google Maps</label><input id="u_maps" placeholder="Tempel link dari Google Maps" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div class="md:col-span-2"><label class="text-xs font-semibold">Alamat Lengkap</label><input id="u_alamat" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-rose-100 p-5 space-y-5">
+          <h2 class="font-serif-title text-lg font-bold text-[#7c2235]">4. Latar, Foto, Musik & Teks</h2>
+
+          <div>
+            <label class="text-xs font-semibold">Latar Sampul & Bagian Parallax (foto atau video)</label>
+            <div class="flex flex-col md:flex-row gap-2 mt-1">
+              <input id="u_bg" placeholder="Belum ada latar" class="flex-1 px-3.5 py-2 border border-gray-200 rounded-xl text-sm" />
+              <button onclick="pickFile('u_bg','image/*,video/*',false)" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl whitespace-nowrap">Unggah Foto / Video</button>
+            </div>
+            <input type="hidden" id="u_bg_tipe" />
+            <img id="u_bg_prev" class="hidden mt-2 h-28 rounded-xl object-cover" alt="" />
+            <p id="u_bg_st" class="text-[11px] text-gray-500 mt-1">Video maksimal 8 MB. Video akan diputar otomatis tanpa suara di sampul.</p>
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold">Foto Sampul (opsional, jika latar berupa video)</label>
+            <div class="flex flex-col md:flex-row gap-2 mt-1">
+              <input id="u_foto" placeholder="Belum ada foto" class="flex-1 px-3.5 py-2 border border-gray-200 rounded-xl text-sm" />
+              <button onclick="pickFile('u_foto','image/*',false)" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl whitespace-nowrap">Unggah Foto</button>
+            </div>
+            <img id="u_foto_prev" class="hidden mt-2 h-28 rounded-xl object-cover" alt="" />
+            <p id="u_foto_st" class="text-[11px] text-gray-500 mt-1"></p>
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold">Galeri Foto (bisa banyak sekaligus)</label>
+            <div class="flex flex-col md:flex-row gap-2 mt-1">
+              <input id="u_galeri" placeholder="Belum ada foto galeri" class="flex-1 px-3.5 py-2 border border-gray-200 rounded-xl text-sm" />
+              <button onclick="pickFile('u_galeri','image/*',true)" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl whitespace-nowrap">Unggah Galeri</button>
+            </div>
+            <img id="u_galeri_prev" class="hidden mt-2 h-28 rounded-xl object-cover" alt="" />
+            <p id="u_galeri_st" class="text-[11px] text-gray-500 mt-1"></p>
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold">Musik Latar (mp3, opsional)</label>
+            <div class="flex flex-col md:flex-row gap-2 mt-1">
+              <input id="u_musik" placeholder="Belum ada musik" class="flex-1 px-3.5 py-2 border border-gray-200 rounded-xl text-sm" />
+              <button onclick="pickFile('u_musik','audio/*',false)" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl whitespace-nowrap">Unggah Musik</button>
+            </div>
+            <p id="u_musik_st" class="text-[11px] text-gray-500 mt-1"></p>
+          </div>
+
+          <div><label class="text-xs font-semibold">Kalimat Pembuka</label><textarea id="u_pembuka" rows="3" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm"></textarea></div>
+          <div><label class="text-xs font-semibold">Kutipan / Ayat</label><textarea id="u_kutipan" rows="2" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm"></textarea></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-rose-100 p-5 space-y-4">
+          <h2 class="font-serif-title text-lg font-bold text-[#7c2235]">5. Informasi Transfer (untuk yang tidak hadir)</h2>
+          <p class="text-xs text-gray-500">Atur rekening dan QRIS secara terpisah. Masing-masing dapat dinonaktifkan tanpa menghapus datanya.</p>
+          <div class="rounded-xl border border-rose-100 p-3 space-y-2">
+            <label class="flex items-center gap-2 text-sm font-semibold"><input id="u_bank_aktif" type="checkbox" class="accent-[#7c2235]" checked /> Tampilkan rekening bank</label>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div><label class="text-xs font-semibold">Nama Bank</label><input id="u_bank_nama" placeholder="Contoh: BCA" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Nomor Rekening</label><input id="u_bank_rekening" inputmode="numeric" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Atas Nama</label><input id="u_bank_atas" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">E-Wallet / Keterangan lain</label><input id="u_ewallet" placeholder="Contoh: DANA 08123456789" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            </div>
+          </div>
+          <div class="rounded-xl border border-rose-100 p-3 space-y-2">
+            <label class="flex items-center gap-2 text-sm font-semibold"><input id="u_qris_aktif" type="checkbox" class="accent-[#7c2235]" /> Tampilkan QRIS</label>
+            <input id="u_qris" type="hidden" />
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" onclick="pickFile('u_qris','image/*',false)" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">Unggah gambar QRIS</button>
+              <span id="u_qris_st" class="text-[11px] text-gray-500">Format JPG, PNG, atau WebP.</span>
+            </div>
+            <img id="u_qris_prev" class="hidden max-h-48 rounded-xl border border-gray-200 p-2 object-contain" alt="Pratinjau QRIS" />
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-rose-100 p-5 space-y-3">
+          <h2 class="font-serif-title text-lg font-bold text-[#7c2235]">6. Kehadiran Tamu (RSVP)</h2>
+          <p class="text-xs text-gray-500">Tamu mengisi konfirmasi kehadiran sendiri lewat undangannya.</p>
+          <div id="u-rsvp"></div>
+        </div>
+
+        <div class="sticky bottom-3">
+          <button onclick="saveUndangan()" class="w-full py-3 bg-[#7c2235] text-white text-sm font-semibold rounded-xl shadow-lg">Simpan Undangan Digital</button>
+        </div>
+      </section>
+
+      <section id="tab-kua" class="tab-section hidden space-y-4"><div class="flex justify-end"><button onclick="openAddKUA()" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">+ Syarat</button></div><div id="kua-list" class="bg-white rounded-2xl border border-rose-100 divide-y divide-gray-100"></div></section>
+    </main>
+
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-rose-100 flex justify-around py-2 px-1 z-40">
+      <button onclick="switchTab('tabungan')" data-tab="tabungan" class="mob-nav text-[10px] px-2 py-1 text-gray-500">Tabungan</button>
+      <button onclick="switchTab('budget')" data-tab="budget" class="mob-nav text-[10px] px-2 py-1 text-gray-500">Budget</button>
+      <button onclick="switchTab('seserahan')" data-tab="seserahan" class="mob-nav text-[10px] px-2 py-1 text-gray-500">Seserahan</button>
+      <button onclick="switchTab('vendor')" data-tab="vendor" class="mob-nav text-[10px] px-2 py-1 text-gray-500">Vendor</button>
+      <button onclick="switchTab('tamu')" data-tab="tamu" class="mob-nav text-[10px] px-2 py-1 text-gray-500">Tamu</button>
+      <button onclick="switchTab('undangan')" data-tab="undangan" class="mob-nav text-[10px] px-2 py-1 text-gray-500">Undangan</button>
+      <button onclick="switchTab('kua')" data-tab="kua" class="mob-nav text-[10px] px-2 py-1 text-gray-500">KUA</button>
+    </nav>
+  </div>
+
+  <!-- MODAL UTAMA -->
+  <div id="modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 mb-4 border-b border-rose-50 pb-2">
+        <h3 id="modal-title" class="font-serif-title text-xl font-bold">Form</h3>
+        <button type="button" onclick="closeModal()" class="w-9 h-9 rounded-full bg-rose-50 text-[#7c2235] font-bold text-xl">&times;</button>
+      </div>
+      <form id="modal-form" class="space-y-3"></form>
+    </div>
+  </div>
+
+  <!-- ONBOARDING NEXT SLIDE -->
+  <div id="onboarding-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeOnboarding()">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-xl">
+      <div class="flex items-center justify-between gap-3 mb-4 border-b border-rose-50 pb-2">
+        <div><p id="onb-step-label" class="text-[10px] uppercase font-bold text-[#d9822b]">Langkah 1 dari 2</p><h3 id="onb-title" class="font-serif-title text-xl font-bold">Target Dana & Tanggal</h3></div>
+        <button type="button" onclick="closeOnboarding()" class="w-9 h-9 rounded-full bg-rose-50 text-[#7c2235] font-bold text-xl">&times;</button>
+      </div>
+      <div id="onb-slide-1" class="space-y-3">
+        <div><label class="text-xs font-semibold">Target Dana (Rp, opsional)</label><input id="onb-target" data-money="1" inputmode="numeric" class="w-full px-3.5 py-2 border rounded-xl text-sm" /></div>
+        <div><label class="text-xs font-semibold">Tanggal Nikah (opsional)</label><input type="date" id="onb-tanggal" class="w-full px-3.5 py-2 border rounded-xl text-sm" /></div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="goOnboardingSlide(2)" class="flex-1 py-2.5 bg-gray-100 rounded-xl text-sm font-semibold">Lewati</button>
+          <button type="button" onclick="goOnboardingSlide(2)" class="flex-1 py-2.5 bg-[#7c2235] text-white rounded-xl text-sm font-semibold">Lanjut &rarr;</button>
+        </div>
+      </div>
+      <div id="onb-slide-2" class="hidden space-y-3">
+        <div><label class="text-xs font-semibold">Nama Calon Pria (opsional)</label><input id="onb-pria" class="w-full px-3.5 py-2 border rounded-xl text-sm" /></div>
+        <div><label class="text-xs font-semibold">Nama Calon Wanita (opsional)</label><input id="onb-wanita" class="w-full px-3.5 py-2 border rounded-xl text-sm" /></div>
+        <div><label class="text-xs font-semibold">Email Pasangan (opsional)</label><input type="email" id="onb-partner-email" class="w-full px-3.5 py-2 border rounded-xl text-sm" /></div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="goOnboardingSlide(1)" class="px-3 py-2.5 bg-gray-100 rounded-xl text-sm font-semibold">&larr;</button>
+          <button type="button" onclick="finishOnboarding(true)" class="flex-1 py-2.5 bg-gray-100 rounded-xl text-sm font-semibold">Lewati</button>
+          <button type="button" onclick="finishOnboarding(false)" class="flex-1 py-2.5 bg-[#7c2235] text-white rounded-xl text-sm font-semibold">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_API_URL = window.__GAS_EXEC_URL__ || 'https://script.google.com/macros/s/AKfycbzL2udEugzMD42EFMP46yJViFD58kDOZuy4TbuWybv4-0Z8T9BKG3iYWqWiX36gOh3B/exec';
+    let API_URL = localStorage.getItem('wedding_api_url') || DEFAULT_API_URL;
+    let AUTH_TOKEN = localStorage.getItem('wedding_auth_token') || '';
+    let AUTH_MODE = 'loginEmail';
+    let PENDING_OTP_EMAIL = '';
+    let DB = { user: null, space: null, pengaturan: [], tabungan: [], budget: [], seserahan: [], vendor: [], tamu: [], kua: [] };
+
+    const fmtRp = (n) => 'Rp ' + Math.max(0, Number(n) || 0).toLocaleString('id-ID');
+    const getSetting = (k, fb = '') => DB.pengaturan.find(p => p.Key === k)?.Value ?? fb;
+    const isGasIframe = () => Boolean(window.google && google.script && google.script.run);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const inviteUrl = (code) => {
+      const base = window.__GAS_EXEC_URL__ || API_URL;
+      const slug = getSetting('slug_undangan', '');
+      return slug
+        ? `${base}?u=${encodeURIComponent(slug)}&t=${encodeURIComponent(code)}`
+        : `${base}?undangan=${encodeURIComponent(code)}`;
+    };
+    function waLink(t) {
+      let no = String(t.NoWA || '').replace(/\D/g, '');
+      if (no.startsWith('0')) no = '62' + no.slice(1);
+      const msg = `Halo ${t.NamaTamu}, dengan hormat kami mengundang Anda ke pernikahan kami.\nLihat undangan digital: ${inviteUrl(t.KodeUndangan)}`;
+      return `https://wa.me/${no}?text=${encodeURIComponent(msg)}`;
+    }
+
+
+    function callGasRun(fnName, arg) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(r => {
+            let out = r;
+            if (typeof r === 'string') { try { out = JSON.parse(r); } catch (e) { out = null; } }
+            resolve(out && typeof out === 'object' ? out : { status: 'error', message: 'Respons server tidak terbaca. Pastikan Kode.gs terbaru sudah di-deploy.' });
+          })
+          .withFailureHandler(reject)[fnName](arg);
+      });
+    }
+
+    function friendlyMsg(m) {
+      const t = (m && m.message ? m.message : String(m || '')).replace(/^Error:\s*/, '');
+      if (!t || /undefined|null/.test(t) && !/Cannot read/.test(t) && t.length < 6) return 'Terjadi kesalahan, coba lagi.';
+      if (/Cannot read|Failed to fetch|NetworkError|Respons server|Respons kosong|Data kosong|Script function not found/.test(t))
+        return 'Gagal menghubungi server (' + t.slice(0, 160) + '). Pastikan Apps Script sudah di-deploy ulang dan Kode.gs terbaru sudah disimpan.';
+      if (/AUTH_SECRET|Script Properties/.test(t)) return 'Pengaturan server belum lengkap. Hubungi admin.';
+      return t;
+    }
+    function showAlert(m, icon = 'error') {
+      const text = friendlyMsg(m);
+      if (window.Swal) return Swal.fire({ text, icon, confirmButtonText: 'OK', confirmButtonColor: '#7c2235' });
+      alert(text);
+    }
+
+    async function apiPost(payload) {
+      const body = Object.assign({}, payload, { token: AUTH_TOKEN });
+      if (isGasIframe()) {
+        return await callGasRun('gasPostPayload', JSON.stringify(body));
+      }
+      if (!API_URL) {
+        showAlert('URL Apps Script belum diatur.');
+        return { status: 'error' };
+      }
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: JSON.stringify(body)
+      });
+      const text = await res.text();
+      try { return JSON.parse(text); } catch (e) { throw new Error('Respons server tidak valid. Cek deploy Apps Script (Anyone) dan URL-nya.'); }
+    }
+
+    function setAuthenticatedUI(isAuthed) {
+      document.getElementById('auth-gate').classList.toggle('hidden', isAuthed);
+      document.getElementById('app-shell').classList.toggle('hidden', !isAuthed);
+    }
+
+    async function fetchData(silent = false) {
+      if (!AUTH_TOKEN) { setAuthenticatedUI(false); return; }
+      let json;
+      const _slow = setTimeout(() => showAlert('Server belum merespons. Tunggu sebentar atau refresh halaman.'), 20000);
+      try {
+        if (isGasIframe()) {
+          json = await callGasRun('gasFetchSpaceData', AUTH_TOKEN);
+        } else {
+          const sep = API_URL.includes('?') ? '&' : '?';
+          const res = await fetch(`${API_URL}${sep}api=1&token=${encodeURIComponent(AUTH_TOKEN)}`);
+          json = JSON.parse(await res.text());
+        }
+      } catch (err) {
+        clearTimeout(_slow);
+        if (!silent) showAlert(err);
+        return;
+      }
+      clearTimeout(_slow);
+      if (!json || json.status === 'error') {
+        if (!silent) showAlert(json && json.message ? json.message : 'Gagal memuat data dari server.');
+        return;
+      }
+      if (json.status === 'unauthorized') {
+        if (!silent) showAlert(json.message || 'Sesi tidak valid, silakan login ulang.');
+        logout();
+        return;
+      }
+      if (json.status === 'success') {
+        DB = json;
+        setAuthenticatedUI(true);
+        try { renderAll(); } catch (err) { showAlert('Sebagian data gagal ditampilkan: ' + friendlyMsg(err)); }
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function setAuthMode(mode) {
+      AUTH_MODE = mode;
+      document.getElementById('auth-name-wrap').classList.toggle('hidden', mode !== 'registerEmail');
+      document.getElementById('auth-submit').textContent = mode === 'registerEmail' ? 'Daftar Akun Baru' : 'Masuk';
+      document.getElementById('btn-mode-login').className = mode === 'loginEmail' ? 'flex-1 py-2 rounded-lg bg-white text-[#7c2235] shadow-sm' : 'flex-1 py-2 rounded-lg text-gray-600';
+      document.getElementById('btn-mode-reg').className = mode === 'registerEmail' ? 'flex-1 py-2 rounded-lg bg-white text-[#7c2235] shadow-sm' : 'flex-1 py-2 rounded-lg text-gray-600';
+    }
+
+    const EYE_ON = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+    const EYE_OFF = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    function togglePwd() {
+      const inp = document.querySelector('#auth-form input[name="password"]');
+      const btn = document.getElementById('pwd-toggle');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.querySelector('svg').innerHTML = show ? EYE_OFF : EYE_ON;
+      btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password');
+    }
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const fd = Object.fromEntries(new FormData(e.target));
+        if (AUTH_MODE === 'registerEmail') {
+          const json = await apiPost({ action: 'registerEmail', email: fd.email, password: fd.password, nama: fd.nama || '' });
+          if (!okResp(json)) return;
+          PENDING_OTP_EMAIL = fd.email;
+          showOtpBox(fd.email);
+          return;
+        }
+        const json = await apiPost({ action: 'loginEmail', email: fd.email, password: fd.password });
+        if (!okResp(json)) return;
+        await loginWith(json);
+      } catch (err) { showAlert(err); }
+    });
+
+    function okResp(json) {
+      if (!json || json.status !== 'success') { showAlert(json && json.message); return false; }
+      return true;
+    }
+
+    function showOtpBox(email) {
+      document.getElementById('otp-email-label').textContent = 'Kode 6 digit sudah dikirim ke ' + email + ' dan berlaku 5 menit.';
+      document.getElementById('otp-code-input').value = '';
+      document.getElementById('otp-box').classList.remove('hidden');
+      document.getElementById('otp-code-input').focus();
+    }
+
+    async function loginWith(json) {
+      AUTH_TOKEN = json.token;
+      localStorage.setItem('wedding_auth_token', AUTH_TOKEN);
+      DB.user = json.user || null;
+      setAuthenticatedUI(true);
+      try { renderAll(); } catch (e) { /* data dimuat di bawah */ }
+      await fetchData();
+      if (json.isNew) openOnboarding();
+    }
+
+    async function verifyOtpCode() {
+      try {
+        const otp = document.getElementById('otp-code-input').value.trim();
+        if (!/^\d{6}$/.test(otp)) return showAlert('Kode harus 6 digit angka.');
+        const json = await apiPost({ action: 'verifyOtp', email: PENDING_OTP_EMAIL, otp });
+        if (!okResp(json)) return;
+        document.getElementById('otp-box').classList.add('hidden');
+        await loginWith(json);
+        showAlert('Akun berhasil dibuat. Selamat datang!', 'success');
+      } catch (err) { showAlert(err); }
+    }
+
+    async function resendOtpCode() {
+      try {
+        const json = await apiPost({ action: 'resendOtp', email: PENDING_OTP_EMAIL });
+        if (!okResp(json)) return;
+        showAlert('Kode baru sudah dikirim ke email kamu.', 'success');
+      } catch (err) { showAlert(err); }
+    }
+
+    function logout() {
+      AUTH_TOKEN = '';
+      localStorage.removeItem('wedding_auth_token');
+      setAuthenticatedUI(false);
+    }
+
+    // Anti-minus guard
+    document.addEventListener('keydown', (e) => {
+      if (e.target?.dataset?.money === '1' && ['-', 'e', 'E'].includes(e.key)) e.preventDefault();
+    });
+    document.addEventListener('input', (e) => {
+      if (e.target?.dataset?.money === '1') {
+        const clean = String(e.target.value || '').replace(/[^0-9]/g, '');
+        if (e.target.value !== clean) e.target.value = clean;
+      }
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      if (tab === 'undangan') renderUndangan();
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.className = b.dataset.tab === tab
+          ? 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-[#7c2235] text-white'
+          : 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-rose-50';
+      });
+    }
+
+    const UNDANGAN_FIELDS = [
+      ['u_pria', 'nama_pria'], ['u_wanita', 'nama_wanita'], ['u_tanggal', 'tanggal_nikah'], ['u_waktu', 'waktu_nikah'],
+      ['u_venue', 'venue_utama'], ['u_alamat', 'alamat_venue'], ['u_maps', 'link_maps'], ['u_foto', 'foto_cover'],
+      ['u_galeri', 'galeri'], ['u_musik', 'musik_undangan'], ['u_pembuka', 'pesan_pembuka'], ['u_kutipan', 'kutipan'],
+      ['u_tema', 'tema_undangan'], ['u_bg', 'bg_media'], ['u_bg_tipe', 'bg_tipe'],
+      ['u_bank_nama', 'bank_nama'], ['u_bank_rekening', 'bank_rekening'], ['u_bank_atas', 'bank_atas_nama'], ['u_ewallet', 'ewallet_info'],
+      ['u_bank_aktif', 'bank_aktif'], ['u_qris_aktif', 'qris_aktif'], ['u_qris', 'qris_url']
+    ];
+
+    function undanganBase() { return window.__GAS_EXEC_URL__ || API_URL; }
+    function undanganLink() {
+      const slug = getSetting('slug_undangan', '');
+      return slug ? `${undanganBase()}?u=${encodeURIComponent(slug)}` : '';
+    }
+
+    function slugify(t) {
+      return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+    }
+
+    function buatSlugOtomatis() {
+      const a = document.getElementById('u_pria').value.trim();
+      const b = document.getElementById('u_wanita').value.trim();
+      if (!a && !b) return showAlert('Isi nama pria dan wanita dulu di bagian 3.');
+      document.getElementById('u_slug').value = slugify([a, b].filter(Boolean).join(' '));
+      updateSlugPreview();
+    }
+
+    function updateSlugPreview() {
+      const s = document.getElementById('u_slug').value.trim().toLowerCase();
+      const el = document.getElementById('slug-preview');
+      const valid = /^[a-z0-9][a-z0-9-]{2,39}$/.test(s);
+      if (!s) el.textContent = 'Belum ada alamat. Isi slug atau klik "Buat dari nama pasangan", lalu Simpan.';
+      else if (valid) el.textContent = 'Link undangan kamu: ' + undanganBase() + '?u=' + s + '  (setelah disimpan)';
+      else el.textContent = 'Belum valid: pakai huruf kecil, angka, dan tanda strip, minimal 3 karakter, tanpa spasi.';
+      el.className = 'text-xs p-3 rounded-xl break-all ' + (s && !valid ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-gray-700');
+    }
+
+    function renderUndangan() {
+      UNDANGAN_FIELDS.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const val = String(getSetting(key, '') ?? '');
+        if (el.type === 'checkbox') el.checked = val === '1' || val === 'true' || (id === 'u_bank_aktif' && val === '');
+        else el.value = val;
+      });
+      const qrisPrev = document.getElementById('u_qris_prev');
+      if (qrisPrev) { qrisPrev.src = document.getElementById('u_qris').value; qrisPrev.classList.toggle('hidden', !document.getElementById('u_qris').value); }
+      if (!document.getElementById('u_tema').value) document.getElementById('u_tema').value = 'elegan';
+      document.getElementById('u_slug').value = getSetting('slug_undangan', '');
+      ['u_foto', 'u_galeri', 'u_bg'].forEach(id => {
+        const prev = document.getElementById(id + '_prev');
+        const first = document.getElementById(id).value.split(',')[0].trim();
+        const isVid = id === 'u_bg' && document.getElementById('u_bg_tipe').value === 'video';
+        if (prev) { prev.src = isVid ? '' : first; prev.classList.toggle('hidden', !first || isVid); }
+      });
+      updateSlugPreview();
+      const prev = document.getElementById('u-preview');
+      const link = undanganLink();
+      prev.href = link || '#';
+      prev.classList.toggle('opacity-50', !link);
+      prev.classList.toggle('pointer-events-none', !link);
+      renderTamuLinks();
+      renderRsvp();
+    }
+
+    function copyUndanganLink() {
+      const typed = document.getElementById('u_slug').value.trim().toLowerCase();
+      const saved = getSetting('slug_undangan', '');
+      if (!typed) return showAlert('Isi alamat undangan dulu di bagian 1, lalu klik Simpan.');
+      if (typed !== saved) return showAlert('Klik tombol "Simpan Undangan Digital" di bawah dulu. Setelah tersimpan, link baru bisa disalin.', 'info');
+      navigator.clipboard.writeText(undanganLink()).then(() => showAlert('Link undangan sudah disalin.', 'success'));
+    }
+
+    async function saveUndangan() {
+      try {
+        const items = UNDANGAN_FIELDS.map(([id, key]) => {
+          const el = document.getElementById(id);
+          return { Key: key, Value: el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value.trim() };
+        });
+        const r1 = await apiPost({ action: 'updateSettingsBatch', data: items });
+        if (!okResp(r1)) return;
+        const slug = document.getElementById('u_slug').value.trim().toLowerCase();
+        if (slug && !/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug)) return showAlert('Alamat undangan belum valid. Lihat petunjuk di bagian 1.');
+        const r2 = await apiPost({ action: 'setSlug', data: { slug } });
+        if (!okResp(r2)) return;
+        await fetchData();
+        renderUndangan();
+        showAlert('Undangan digital tersimpan. Klik "Lihat undangan" untuk melihat hasilnya.', 'success');
+      } catch (err) { showAlert(err); }
+    }
+
+    // ---- Upload foto & musik ----
+    function pickFile(id, accept, multiple) {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = accept; inp.multiple = multiple;
+      inp.onchange = async () => {
+        const files = [...inp.files].slice(0, multiple ? 10 : 1);
+        for (const f of files) await uploadUndanganFile(f, id, multiple);
+      };
+      inp.click();
+    }
+
+    function fileToBase64(file, compress) {
+      return new Promise((resolve, reject) => {
+        if (!compress) {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result.split(',')[1]);
+          r.onerror = reject;
+          r.readAsDataURL(file);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          const sc = Math.min(1, 1600 / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+        };
+        img.onerror = reject;
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    async function uploadUndanganFile(file, id, multiple) {
+      const st = document.getElementById(id + '_st') || document.getElementById(id + '_st');
+      const isImg = file.type.startsWith('image/');
+      const isAudio = file.type.startsWith('audio/');
+      const isVid = file.type.startsWith('video/');
+      if (!isImg && !isAudio && !isVid) return showAlert('Pilih file gambar, video, atau musik.');
+      if (id === 'u_qris' && !isImg) return showAlert('QRIS harus berupa file gambar.');
+      if (id === 'u_qris' && file.size > 5 * 1024 * 1024) return showAlert('Gambar QRIS maksimal 5 MB.');
+      if (isAudio && file.size > 6 * 1024 * 1024) return showAlert('File musik maksimal 6 MB.');
+      if (isVid && file.size > 8 * 1024 * 1024) return showAlert('File video maksimal 8 MB. Kompres video dulu lalu unggah lagi.');
+      if (st) st.textContent = 'Mengunggah ' + file.name + '...';
+      try {
+        const b64 = await fileToBase64(file, isImg);
+        const res = await callGasRun('uploadFile', JSON.stringify({
+          token: AUTH_TOKEN, data: b64,
+          name: isImg ? 'foto.jpg' : file.name,
+          mime: isImg ? 'image/jpeg' : file.type
+        }));
+        if (!okResp(res)) { if (st) st.textContent = ''; return; }
+        const el = document.getElementById(id);
+        el.value = multiple && el.value.trim() ? el.value.trim() + ', ' + res.url : res.url;
+        if (id === 'u_bg') document.getElementById('u_bg_tipe').value = isVid ? 'video' : 'foto';
+        if (st) st.textContent = 'Berhasil diunggah. Klik "Simpan Undangan Digital" di bawah.';
+        const prev = document.getElementById(id + '_prev');
+        if (prev && isImg) { prev.src = res.url; prev.classList.remove('hidden'); }
+        if (id === 'u_qris' && st) st.textContent = 'QRIS berhasil diunggah. Simpan undangan untuk menerapkan perubahan.';
+      } catch (err) {
+        if (st) st.textContent = '';
+        showAlert(err);
+      }
+    }
+
+    // ---- Link per tamu & RSVP ----
+    function renderTamuLinks() {
+      const el = document.getElementById('u-tamu-links');
+      if (!el) return;
+      el.innerHTML = DB.tamu.length ? DB.tamu.map(t => `<div class="flex flex-col md:flex-row md:items-center gap-2 py-2 border-b border-gray-100">
+          <div class="flex-1 min-w-0"><div class="text-sm font-semibold">${esc(t.NamaTamu)}</div>
+            <div class="text-[11px] text-gray-500 break-all">${esc(inviteUrl(t.KodeUndangan))}</div></div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="copyTamuLink('${esc(t.KodeUndangan)}')" class="px-3 py-1 text-xs border rounded-lg">Salin</button>
+            <button onclick="regenTamuLink('${esc(t.ID)}')" class="px-3 py-1 text-xs border rounded-lg">Ganti link</button>
+          </div></div>`).join('')
+        : '<p class="text-xs text-gray-400">Belum ada tamu. Tambahkan dulu di menu Daftar Tamu.</p>';
+    }
+
+    async function regenTamuLink(id) {
+      const t = DB.tamu.find(x => String(x.ID) === String(id));
+      if (!t) return;
+      if (!(await confirmAsk('Ganti link untuk "' + t.NamaTamu + '"? Link lama tidak akan berlaku lagi.', 'Ganti'))) return;
+      const r = await apiPost({ action: 'regenKode', id: id });
+      if (okResp(r)) { await fetchData(); renderTamuLinks(); showAlert('Link tamu sudah diganti.', 'success'); }
+    }
+
+    function rsvpClass(st) {
+      if (st === 'Hadir') return 'bg-green-100 text-green-700';
+      if (st === 'Tidak Hadir') return 'bg-red-100 text-red-700';
+      return 'bg-amber-100 text-amber-700';
+    }
+
+    function renderRsvp() {
+      const el = document.getElementById('u-rsvp');
+      if (!el) return;
+      const hadir = DB.tamu.filter(t => t.StatusRSVP === 'Hadir');
+      const tidak = DB.tamu.filter(t => t.StatusRSVP === 'Tidak Hadir');
+      const tahu = DB.tamu.filter(t => t.StatusRSVP === 'Belum Tahu');
+      const belum = DB.tamu.length - hadir.length - tidak.length - tahu.length;
+      const orang = hadir.reduce((a, t) => a + (Number(t.JumlahHadir) || 0), 0);
+      const ucapan = DB.tamu.filter(t => String(t.UcapanRSVP || '').trim() !== '');
+      const box = (n, label, cls) => `<div class="${cls} rounded-xl p-3"><div class="text-2xl font-bold">${n}</div><div class="text-[11px]">${label}</div></div>`;
+      el.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center">
+          ${box(hadir.length, 'Hadir (' + orang + ' orang)', 'bg-green-50 text-green-700')}
+          ${box(tidak.length, 'Tidak hadir', 'bg-red-50 text-red-700')}
+          ${box(tahu.length, 'Belum tahu', 'bg-amber-50 text-amber-700')}
+          ${box(belum, 'Belum jawab', 'bg-gray-50 text-gray-700')}
+        </div>
+        <p class="text-xs font-semibold mt-4 mb-2">Ucapan & Doa (${ucapan.length})</p>
+        <div class="space-y-2 max-h-72 overflow-auto">${ucapan.length
+          ? ucapan.map(t => `<div class="text-xs bg-rose-50 rounded-xl p-3"><div class="flex justify-between gap-2"><b>${esc(t.NamaTamu)}</b><span class="px-2 rounded-full ${rsvpClass(t.StatusRSVP)}">${esc(t.StatusRSVP || '-')}</span></div><p class="mt-1 text-gray-700">${esc(t.UcapanRSVP)}</p></div>`).join('')
+          : '<p class="text-xs text-gray-400">Belum ada ucapan. Ucapan dari tamu akan tampil di sini dan di undangan.</p>'}</div>`;
+    }
+
+    // ---- Daftar Tamu ----
+    async function confirmAsk(text, okText) {
+      if (window.Swal) {
+        const r = await Swal.fire({ text, icon: 'warning', showCancelButton: true, confirmButtonText: okText, cancelButtonText: 'Batal', confirmButtonColor: '#7c2235' });
+        return r.isConfirmed;
+      }
+      return confirm(text);
+    }
+
+    function tamuForm(t) {
+      const rel = ['Keluarga', 'Teman', 'Kerja', 'Tetangga', 'Lainnya'];
+      return `<div class="space-y-3 text-left">
+        <div><label class="text-xs font-semibold">Nama tamu *</label><input name="NamaTamu" required value="${esc(t.NamaTamu || '')}" placeholder="Contoh: Pak Budi" class="${inp}"/></div>
+        <div><label class="text-xs font-semibold">Hubungan dengan kamu</label>
+          <select name="Relasi" class="${inp}">${rel.map(o => `<option ${t.Relasi === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+        <div><label class="text-xs font-semibold">Jumlah orang yang diundang</label><input type="number" min="1" name="Pax" value="${esc(t.Pax || 2)}" class="${inp}"/></div>
+        <div><label class="text-xs font-semibold">Nomor WhatsApp</label><input name="NoWA" inputmode="tel" value="${esc(t.NoWA || '')}" placeholder="Contoh: 08123456789" class="${inp}"/>
+          <p class="text-[11px] text-gray-400 mt-1">Dipakai untuk tombol Kirim WhatsApp. Boleh dikosongkan dulu.</p></div>
+      </div>`;
+    }
+
+    function openAddTamu() {
+      openModal('Tambah Tamu', tamuForm({}), (fd) => apiPost({
+        action: 'add', sheet: 'Tamu',
+        data: Object.assign(Object.fromEntries(fd), { JenisUndangan: 'Digital', StatusKirim: 'Belum Terkirim' })
+      }));
+    }
+
+    function openEditTamu(id) {
+      const t = DB.tamu.find(x => String(x.ID) === String(id));
+      if (!t) return;
+      openModal('Ubah Tamu', tamuForm(t), (fd) => apiPost({ action: 'update', sheet: 'Tamu', id: id, data: Object.fromEntries(fd) }));
+    }
+
+    async function deleteTamu(id) {
+      const t = DB.tamu.find(x => String(x.ID) === String(id));
+      if (!t) return;
+      if (!(await confirmAsk('Hapus tamu "' + t.NamaTamu + '"? Link undangannya tidak akan berlaku lagi.', 'Hapus'))) return;
+      const r = await apiPost({ action: 'delete', sheet: 'Tamu', id: id });
+      if (okResp(r)) await fetchData();
+    }
+
+    function copyTamuLink(code) {
+      navigator.clipboard.writeText(inviteUrl(code)).then(() => showAlert('Link undangan tamu sudah disalin.', 'success'));
+    }
+
+    function renderAll() {
+      const pria = getSetting('nama_pria', ''), wanita = getSetting('nama_wanita', '');
+      const sub = (wanita || pria) ? `${wanita || 'Calon Wanita'} & ${pria || 'Calon Pria'}` : (DB.user?.email || '');
+      document.getElementById('header-subtitle').textContent = sub;
+      document.getElementById('sidebar-couple').textContent = sub;
+
+      const target = Math.max(0, Number(getSetting('target_dana', 0)));
+      const total = DB.tabungan.reduce((s, r) => s + Math.max(0, Number(r.Nominal || 0)), 0);
+      const pct = target > 0 ? Math.min(100, Math.round((total / target) * 100)) : 0;
+      document.getElementById('total-tabungan').textContent = fmtRp(total);
+      document.getElementById('persen-tabungan').textContent = target > 0 ? `${pct}% Tercapai` : 'Target belum diisi';
+      document.getElementById('target-dana-label').textContent = target > 0 ? fmtRp(target) : 'Belum diatur';
+      document.getElementById('bar-tabungan').style.width = `${pct}%`;
+      document.getElementById('kekurangan-dana').textContent = fmtRp(Math.max(0, target - total));
+
+      const totJ = DB.budget.reduce((s, r) => s + Math.max(0, Number(r.JatahBudget || 0)), 0);
+      const totT = DB.budget.reduce((s, r) => s + Math.max(0, Number(r.Terpakai || 0)), 0);
+      document.getElementById('budget-total-terpakai').textContent = fmtRp(totT);
+      document.getElementById('budget-total-jatah').textContent = fmtRp(totJ);
+      document.getElementById('budget-list').innerHTML = DB.budget.map(b => `<div class="bg-white rounded-2xl p-4 border border-rose-100 flex justify-between"><b>${b.Kategori}</b><span>${fmtRp(b.Terpakai)} / ${fmtRp(b.JatahBudget)}</span></div>`).join('');
+
+      document.getElementById('riwayat-tabungan').innerHTML = DB.tabungan.slice().reverse().map(r => `<div class="py-2.5 flex justify-between"><span>${r.Sumber} • ${r.Catatan || '-'}</span><b>${fmtRp(r.Nominal)}</b></div>`).join('');
+      document.getElementById('seserahan-list').innerHTML = DB.seserahan.map(s => `<div class="bg-white p-4 rounded-2xl border border-rose-100 flex justify-between"><span>${s.NamaItem}</span><b>${fmtRp(s.Budget)}</b></div>`).join('');
+      document.getElementById('vendor-list').innerHTML = DB.vendor.map(v => `<div class="bg-white p-4 rounded-2xl border border-rose-100"><b>${v.NamaVendor}</b><p class="text-xs text-gray-500">${v.Kategori} • ${fmtRp(v.NilaiKontrak)}</p></div>`).join('');
+      const tq = (document.getElementById('tamu-search')?.value || '').trim().toLowerCase();
+      const list = DB.tamu.filter(t => String(t.NamaTamu).toLowerCase().includes(tq));
+      const totalOrang = DB.tamu.reduce((a, t) => a + (Number(t.Pax) || 0), 0);
+      document.getElementById('tamu-count').textContent = DB.tamu.length + ' tamu, total ' + totalOrang + ' orang';
+      document.getElementById('tamu-list').innerHTML = list.length
+        ? list.map(t => `<div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <div class="font-semibold">${esc(t.NamaTamu)} ${t.StatusRSVP ? `<span class="ml-1 text-[10px] px-2 py-0.5 rounded-full ${rsvpClass(t.StatusRSVP)}">${esc(t.StatusRSVP)}</span>` : '<span class="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">Belum jawab</span>'}</div>
+              <div class="text-xs text-gray-500">${esc(t.Relasi || '-')} · ${esc(t.Pax || 1)} orang · ${t.NoWA ? 'WA: ' + esc(t.NoWA) : '<span class="text-amber-600">Nomor WA belum diisi</span>'}</div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${t.NoWA ? `<a target="_blank" rel="noopener" href="${esc(waLink(t))}" class="px-3 py-1.5 text-xs bg-green-600 text-white rounded-lg">Kirim WhatsApp</a>` : ''}
+              <button onclick="copyTamuLink('${esc(t.KodeUndangan)}')" class="px-3 py-1.5 text-xs border rounded-lg">Salin link</button>
+              <button onclick="openEditTamu('${esc(t.ID)}')" class="px-3 py-1.5 text-xs border rounded-lg">Ubah</button>
+              <button onclick="deleteTamu('${esc(t.ID)}')" class="px-3 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg">Hapus</button>
+            </div>
+          </div>`).join('')
+        : '<p class="p-6 text-sm text-gray-400 text-center">' + (DB.tamu.length ? 'Tidak ada tamu yang cocok.' : 'Belum ada tamu. Klik "+ Tambah Tamu".') + '</p>';
+      document.getElementById('kua-list').innerHTML = DB.kua.map(k => `<div class="p-4 flex justify-between"><span>${k.Syarat}</span><span>${fmtRp(k.Biaya)}</span></div>`).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openModal(title, fieldsHtml, onSubmit) {
+      document.getElementById('modal-title').textContent = title;
+      const form = document.getElementById('modal-form');
+      form.innerHTML = fieldsHtml + `<div class="flex gap-2 pt-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-gray-100 rounded-xl text-sm font-semibold">Batal</button><button type="submit" class="flex-1 py-2.5 bg-[#7c2235] text-white rounded-xl text-sm font-semibold">Simpan</button></div>`;
+      form.onsubmit = async (e) => { e.preventDefault(); await onSubmit(new FormData(form)); closeModal(); await fetchData(); };
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+    function openOnboarding() { document.getElementById('onboarding-modal').classList.remove('hidden'); goOnboardingSlide(1); }
+    function closeOnboarding() { document.getElementById('onboarding-modal').classList.add('hidden'); }
+    function goOnboardingSlide(step) {
+      document.getElementById('onb-slide-1').classList.toggle('hidden', step !== 1);
+      document.getElementById('onb-slide-2').classList.toggle('hidden', step !== 2);
+      document.getElementById('onb-step-label').textContent = `Langkah ${step} dari 2`;
+    }
+    async function finishOnboarding(skipped) {
+      const batch = [{ Key: 'onboarding_done', Value: 'true' }];
+      if (!skipped) {
+        batch.push({ Key: 'target_dana', Value: Math.max(0, Number(document.getElementById('onb-target').value || 0)) });
+        batch.push({ Key: 'tanggal_nikah', Value: document.getElementById('onb-tanggal').value || '' });
+        batch.push({ Key: 'nama_pria', Value: document.getElementById('onb-pria').value.trim() });
+        batch.push({ Key: 'nama_wanita', Value: document.getElementById('onb-wanita').value.trim() });
+      }
+      await apiPost({ action: 'updateSettingsBatch', data: batch });
+      const pe = document.getElementById('onb-partner-email').value.trim();
+      if (!skipped && pe) await apiPost({ action: 'invitePartner', partnerEmail: pe });
+      closeOnboarding();
+      await fetchData();
+    }
+
+    const inp = 'w-full px-3.5 py-2 border rounded-xl text-sm';
+    function openAddTabungan() { openModal('Tambah Setoran', `<input type="date" name="Tanggal" required value="${new Date().toISOString().split('T')[0]}" class="${inp}"/><select name="Sumber" class="${inp}"><option>Calon Pria</option><option>Calon Wanita</option><option>Bersama</option></select><input data-money="1" inputmode="numeric" name="Nominal" required placeholder="Nominal (Rp)" class="${inp}"/><input name="Catatan" placeholder="Catatan" class="${inp}"/>`, (fd) => apiPost({ action: 'add', sheet: 'Tabungan', data: Object.fromEntries(fd) })); }
+    function openAddBudget() { openModal('Tambah Kategori Budget', `<input name="Kategori" required placeholder="Kategori" class="${inp}"/><input data-money="1" inputmode="numeric" name="JatahBudget" required placeholder="Jatah Budget (Rp)" class="${inp}"/><input data-money="1" inputmode="numeric" name="Terpakai" value="0" placeholder="Terpakai (Rp)" class="${inp}"/>`, (fd) => apiPost({ action: 'add', sheet: 'Budget', data: Object.fromEntries(fd) })); }
+    function openAddSeserahan() { openModal('Tambah Seserahan', `<input name="Kategori" required placeholder="Kategori" class="${inp}"/><input name="NamaItem" required placeholder="Nama Item" class="${inp}"/><input data-money="1" inputmode="numeric" name="Budget" value="0" class="${inp}"/>`, (fd) => apiPost({ action: 'add', sheet: 'Seserahan', data: { ...Object.fromEntries(fd), Jenis: 'Wanita', Selesai: false, Status: 'Butuh Pembelian', Realisasi: 0 } })); }
+    function openAddVendor() { openModal('Tambah Vendor', `<input name="Kategori" required placeholder="Kategori" class="${inp}"/><input name="NamaVendor" required placeholder="Nama Vendor" class="${inp}"/><input data-money="1" inputmode="numeric" name="NilaiKontrak" value="0" class="${inp}"/><input data-money="1" inputmode="numeric" name="DPTerbayar" value="0" class="${inp}"/>`, (fd) => apiPost({ action: 'add', sheet: 'Vendor', data: Object.fromEntries(fd) })); }
+    function openSlugModal() {
+      const slug = getSetting('slug_undangan', '');
+      const base = window.__GAS_EXEC_URL__ || API_URL;
+      const link = slug ? `${base}?u=${encodeURIComponent(slug)}` : 'Belum diatur';
+      openModal('Link Undangan',
+        `<p class="text-xs text-gray-500">Contoh: budi-siti (huruf kecil, angka, dan tanda -, 3–40 karakter)</p>
+         <input name="slug" value="${esc(slug)}" placeholder="budi-siti" class="${inp}"/>
+         <p class="text-xs break-all bg-rose-50 p-3 rounded-xl">Link umum: ${esc(link)}</p>
+         <p class="text-[11px] text-gray-400">Link per tamu dibuat otomatis dan bisa disalin dari daftar tamu.</p>`,
+        async (fd) => {
+          const r = await apiPost({ action: 'setSlug', data: { slug: Object.fromEntries(fd).slug } });
+          if (!r || r.status !== 'success') return showAlert(r?.message || 'Gagal menyimpan slug');
+          await fetchData();
+          closeModal();
+        });
+    }
+    function openAddKUA() { openModal('Tambah Syarat KUA', `<input name="Syarat" required placeholder="Syarat" class="${inp}"/><input data-money="1" inputmode="numeric" name="Biaya" value="0" class="${inp}"/>`, (fd) => apiPost({ action: 'add', sheet: 'KUA', data: { ...Object.fromEntries(fd), Pria: false, Wanita: false } })); }
+    function openPartnerModal() {
+      const code = DB.space?.inviteCode || '-';
+      openModal('Akun Pasangan', `<p class="text-xs bg-rose-50 p-3 rounded-xl">Kode Undangan: <b>${code}</b></p><input type="email" name="partnerEmail" placeholder="Email pasangan" class="${inp}"/><input name="inviteCode" placeholder="Gabung: masukkan kode pasangan" class="${inp} uppercase"/>`, async (fd) => {
+        const jc = fd.get('inviteCode').trim();
+        if (jc) { const r = await apiPost({ action: 'joinPartnerSpace', inviteCode: jc }); if (r.token) { AUTH_TOKEN = r.token; localStorage.setItem('wedding_auth_token', AUTH_TOKEN); } }
+        else await apiPost({ action: 'invitePartner', partnerEmail: fd.get('partnerEmail') });
+      });
+    }
+    function openSettingsModal() {
+      openModal('Pengaturan', `<input name="api_url" value="${API_URL}" placeholder="URL /exec (untuk Vercel)" class="${inp}"/><input data-money="1" inputmode="numeric" name="target_dana" value="${Number(getSetting('target_dana', 0)) || ''}" placeholder="Target Dana (Rp)" class="${inp}"/><input type="date" name="tanggal_nikah" value="${String(getSetting('tanggal_nikah', '')).substring(0,10)}" class="${inp}"/>`, async (fd) => {
+        API_URL = fd.get('api_url').trim();
+        localStorage.setItem('wedding_api_url', API_URL);
+        await apiPost({ action: 'updateSettingsBatch', data: [{ Key: 'target_dana', Value: Number(fd.get('target_dana') || 0) }, { Key: 'tanggal_nikah', Value: fd.get('tanggal_nikah') || '' }] });
+      });
+    }
+
+    window.addEventListener('load', () => {
+      switchTab('tabungan');
+      if (AUTH_TOKEN) {
+        setAuthenticatedUI(true);
+        if (window.lucide) lucide.createIcons();
+        fetchData(false);
+      } else {
+        setAuthenticatedUI(false);
+      }
+    });
+  </script>
+</body>
+</html>
