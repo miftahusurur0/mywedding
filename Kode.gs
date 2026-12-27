@@ -47,12 +47,13 @@ const SPREADSHEET_ID = 'ISI_ID_SPREADSHEET'; // ID dari URL sheet: docs.google.c
 
 // Dipakai di semua fungsi. Aman untuk script yang terikat sheet maupun yang berdiri sendiri.
 function getDb_() {
+  // Jika SPREADSHEET_ID diisi, selalu pakai sheet itu (agar tidak tertukar dengan sheet yang terikat ke project)
+  if (SPREADSHEET_ID && SPREADSHEET_ID.indexOf('ISI_') !== 0) {
+    return SpreadsheetApp.openById(SPREADSHEET_ID);
+  }
   const active = SpreadsheetApp.getActiveSpreadsheet();
   if (active) return active;
-  if (!SPREADSHEET_ID || SPREADSHEET_ID.indexOf('ISI_') === 0) {
-    throw new Error('SPREADSHEET_ID belum diisi di Kode.gs');
-  }
-  return SpreadsheetApp.openById(SPREADSHEET_ID);
+  throw new Error('SPREADSHEET_ID belum diisi di Kode.gs');
 }
 
 const SCHEMA_V = '6';
@@ -196,7 +197,7 @@ function createEmptySpaceForUser(nama) {
   return { spaceId, inviteCode };
 }
 
-const TEXT_SETTING_KEYS = ['tanggal_nikah', 'waktu_nikah', 'slug_undangan', 'bank_rekening'];
+const TEXT_SETTING_KEYS = ['tanggal_nikah', 'waktu_nikah', 'tanggal_akad', 'waktu_akad', 'slug_undangan', 'bank_rekening'];
 
 function upsertSetting(spaceId, key, value) {
   const sh = getDb_().getSheetByName('Pengaturan');
@@ -204,13 +205,15 @@ function upsertSetting(spaceId, key, value) {
   let cleanVal = key === 'target_dana' ? sanitizeMoney(value) : value;
   // Simpan sebagai teks agar Sheets tidak mengubah tanggal/jam (dan bergeser zona waktu)
   if (TEXT_SETTING_KEYS.indexOf(key) !== -1 && String(cleanVal) !== '') cleanVal = "'" + String(cleanVal);
+  // Perbarui SEMUA baris dengan kunci & ruang yang sama (jika ada duplikat), agar tidak ada nilai lama yang tertinggal
+  let found = false;
   for (let i = 1; i < rows.length; i++) {
     if (String(rows[i][0]) === String(key) && String(rows[i][2]) === String(spaceId)) {
       sh.getRange(i + 1, 2).setValue(cleanVal);
-      return;
+      found = true;
     }
   }
-  sh.appendRow([key, cleanVal, spaceId]);
+  if (!found) sh.appendRow([key, cleanVal, spaceId]);
 }
 
 function backfillInviteCodes_(spaceId) {
@@ -240,7 +243,8 @@ function normalizeSlug_(s) {
 }
 
 function findSpaceBySlug_(slug) {
-  const row = sheetToObjects('Pengaturan').find(p => p.Key === 'slug_undangan' && String(p.Value).toLowerCase() === slug);
+  const rows = sheetToObjects('Pengaturan').filter(p => p.Key === 'slug_undangan' && String(p.Value).toLowerCase() === slug);
+  const row = rows.length ? rows[rows.length - 1] : null;
   return row ? String(row.SpaceID) : null;
 }
 
@@ -258,7 +262,7 @@ function setSlug_(spaceId, rawSlug) {
 // ---------- Undangan publik ----------
 
 function resolveInvitation_(code, slug) {
-  const c = String(code || '').trim().toUpperCase();
+  const c = String(code || '').split('/')[0].trim().replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   const s = normalizeSlug_(slug);
   let spaceId = null;
   let tamu = null;
@@ -275,7 +279,11 @@ function resolveInvitation_(code, slug) {
   if (!spaceId) return null;
 
   const pref = sheetToObjects('Pengaturan').filter(p => String(p.SpaceID) === spaceId);
-  const get = k => { const p = pref.find(x => x.Key === k); return p && p.Value !== '' ? fmtVal_(p.Value) : ''; };
+  const get = k => {
+    const matches = pref.filter(x => x.Key === k);
+    const p = matches.length ? matches[matches.length - 1] : null;
+    return p && p.Value !== '' ? fmtVal_(p.Value) : '';
+  };
   return {
     status: 'success',
     ucapanList: ucapanListFor_(spaceId),
@@ -285,6 +293,9 @@ function resolveInvitation_(code, slug) {
     acara: {
       pria: get('nama_pria'), wanita: get('nama_wanita'), tanggal: get('tanggal_nikah'),
       waktu: get('waktu_nikah'), venue: get('venue_utama'), alamat: get('alamat_venue'),
+      tanggalAkad: get('tanggal_akad'), waktuAkad: get('waktu_akad'),
+      urutanPria: get('urutan_pria'), ortuPria: get('ortu_pria'),
+      urutanWanita: get('urutan_wanita'), ortuWanita: get('ortu_wanita'),
       maps: get('link_maps'), foto: get('foto_cover'), galeri: get('galeri'),
       musik: get('musik_undangan'), kutipan: get('kutipan'), pembuka: get('pesan_pembuka'),
       tema: get('tema_undangan') || 'elegan',
@@ -556,9 +567,29 @@ function doGet(e) {
   setupDatabase();
   const p = (e && e.parameter) ? e.parameter : {};
   const execUrl = ScriptApp.getService().getUrl() || '';
-  const code = String(p.undangan || p.t || '').replace(/[^A-Za-z0-9]/g, '');
+  // Ambil kode tamu dari ?t=, ?undangan=, atau ?kode= (aman untuk format lama ?t=KODE/nama maupun format baru ?t=KODE&nama=...)
+  const rawCode = String(p.undangan || p.t || p.kode || '').split('/')[0];
+  const code = rawCode.replace(/[^A-Za-z0-9]/g, '');
   const slug = normalizeSlug_(String(p.u || '').replace(/[^a-z0-9-]/gi, ''));
   const isInvitation = !!(code || slug);
+
+  // Diagnosa: buka ...exec?diag=1&t=KODE untuk melihat sheet mana yang dipakai deployment ini
+  if (p.diag === '1') {
+    const info = { codeReceived: code, codeLength: code.length, activeSpreadsheet: null, usedSpreadsheetId: null, usedSpreadsheetName: null, tamuRows: null, codeFound: null, error: null };
+    try {
+      const active = SpreadsheetApp.getActiveSpreadsheet();
+      info.activeSpreadsheet = active ? active.getName() : null;
+      const db = getDb_();
+      info.usedSpreadsheetId = db.getId();
+      info.usedSpreadsheetName = db.getName();
+      const rows = sheetToObjects('Tamu');
+      info.tamuRows = rows.length;
+      info.codeFound = rows.some(t => String(t.KodeUndangan).toUpperCase() === code.toUpperCase());
+    } catch (err) {
+      info.error = err.message || String(err);
+    }
+    return json_(info);
+  }
 
   if (p.api === '1' || p.format === 'json') {
     return json_(isInvitation ? getInvitationPublic(code, slug) : getSpaceDataResponse(p.token));
@@ -662,12 +693,14 @@ function uploadFile(payloadJson) {
     if (!p.data || p.data.length > 12000000) throw new Error('File terlalu besar, maksimal sekitar 8 MB');
     const folder = getUploadFolder_();
     const safeName = String(p.name || 'file').replace(/[^\w.\- ]/g, '_');
-    const blob = Utilities.newBlob(Utilities.base64Decode(p.data), p.mime || 'application/octet-stream', safeName);
+    // Browser kadang mengirim tipe kosong untuk audio (mis. .m4a, .flac): tebak dari ekstensi nama file
+    const mime = p.mime || guessMime_(safeName);
+    const blob = Utilities.newBlob(Utilities.base64Decode(p.data), mime, safeName);
     const file = folder.createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    const isAudio = /^(audio|video)\//.test(p.mime || '');
+    const isAudio = /^(audio|video)\//.test(mime);
     const url = isAudio
-      ? 'https://drive.google.com/uc?export=download&id=' + file.getId()
+      ? 'https://drive.usercontent.google.com/download?id=' + file.getId() + '&export=download&confirm=t'
       : 'https://lh3.googleusercontent.com/d/' + file.getId();
     result = { status: 'success', url: url };
   } catch (err) {
@@ -676,9 +709,19 @@ function uploadFile(payloadJson) {
   return JSON.stringify(result);
 }
 
+function guessMime_(name) {
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  const map = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', flac: 'audio/flac', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
+  return map[ext] || 'application/octet-stream';
+}
+
 function getUploadFolder_() {
   // Jangan membuat folder baru: semua upload harus masuk ke File Galery.
-  return DriveApp.getFolderById(UPLOAD_FOLDER_ID);
+  try {
+    return DriveApp.getFolderById(UPLOAD_FOLDER_ID);
+  } catch (err) {
+    throw new Error('Akses Google Drive belum diizinkan untuk deployment ini. Jalankan authorizeDriveAccess dari editor Apps Script, lalu deploy ulang sebagai versi baru (Execute as: Me). Detail: ' + (err.message || err));
+  }
 }
 
 // ---------- RSVP (konfirmasi kehadiran tamu, tanpa login) ----------
@@ -735,4 +778,18 @@ function ucapanListFor_(spaceId) {
     })
     .sort((a, b) => b.waktu - a.waktu)
     .slice(0, 60);
+}
+// ---------- Tes undangan dari editor (tanpa Vercel, tanpa deploy) ----------
+// Ganti KODE dengan kode tamu yang ingin dicek, lalu pilih testInvitation → Run.
+// Hasil lengkap ada di Execution log.
+function testInvitation() {
+  const KODE = 'A3728C02E1'; // kode tamu yang ada di spreadsheet Tabungan
+  const hasil = getInvitationPublic(KODE, '');
+  Logger.log('HASIL: ' + JSON.stringify(hasil));
+  Logger.log('Spreadsheet yang dibaca: ' + getDb_().getName() + ' (' + getDb_().getId() + ')');
+  const rows = sheetToObjects('Tamu');
+  Logger.log('Jumlah baris Tamu: ' + rows.length);
+  Logger.log('Kode tamu yang ada: ' + rows.map(t => String(t.KodeUndangan)).join(', '));
+  const tgl = sheetToObjects('Pengaturan').filter(p => p.Key === 'tanggal_nikah' || p.Key === 'tanggal_akad');
+  Logger.log('Pengaturan tanggal: ' + JSON.stringify(tgl.map(p => ({ key: p.Key, value: String(p.Value), spaceId: String(p.SpaceID) }))));
 }

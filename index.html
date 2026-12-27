@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<script>
+// Link undangan (/?t=KODE/nama) harus membuka undangan, bukan dashboard.
+// Dijalankan paling awal agar dashboard tidak sempat tampil.
+(function () {
+  var isRoot = location.pathname === '/' || /\/index\.html$/.test(location.pathname);
+  if (isRoot && new URLSearchParams(location.search).has('t')) {
+    location.replace('/undangan' + location.search + location.hash);
+  }
+})();
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>WeddingPlan — Tabungan & Persiapan Nikah</title>
@@ -182,8 +192,14 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div><label class="text-xs font-semibold">Nama Pria</label><input id="u_pria" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
             <div><label class="text-xs font-semibold">Nama Wanita</label><input id="u_wanita" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
-            <div><label class="text-xs font-semibold">Tanggal Acara</label><input type="date" id="u_tanggal" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
-            <div><label class="text-xs font-semibold">Jam (WIB)</label><input type="time" id="u_waktu" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Urutan Anak Pria</label><input id="u_urutan_pria" placeholder="contoh: Putra ke-2" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Urutan Anak Wanita</label><input id="u_urutan_wanita" placeholder="contoh: Putri ke-1" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Orang Tua Pria</label><input id="u_ortu_pria" placeholder="contoh: Bapak Karmin (Alm) & Ibu Uum Maisyawaroh" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Orang Tua Wanita</label><input id="u_ortu_wanita" placeholder="contoh: Bapak ... & Ibu ..." class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Tanggal Resepsi</label><input type="date" id="u_tanggal" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Jam Resepsi (WIB)</label><input type="time" id="u_waktu" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Tanggal Akad</label><input type="date" id="u_tanggal_akad" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-semibold">Jam Akad (WIB)</label><input type="time" id="u_waktu_akad" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
             <div><label class="text-xs font-semibold">Nama Gedung / Tempat</label><input id="u_venue" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
             <div><label class="text-xs font-semibold">Link Google Maps</label><input id="u_maps" placeholder="Tempel link dari Google Maps" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
             <div class="md:col-span-2"><label class="text-xs font-semibold">Alamat Lengkap</label><input id="u_alamat" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm" /></div>
@@ -201,11 +217,12 @@
             </div>
             <input type="hidden" id="u_bg_tipe" />
             <img id="u_bg_prev" class="hidden mt-2 h-28 rounded-xl object-cover" alt="" />
-            <p id="u_bg_st" class="text-[11px] text-gray-500 mt-1">Video maksimal 8 MB. Video akan diputar otomatis tanpa suara di sampul.</p>
+            <video id="u_bg_vid_prev" class="hidden mt-2 h-28 rounded-xl object-cover" autoplay muted loop playsinline controls></video>
+            <p id="u_bg_st" class="text-[11px] text-gray-500 mt-1">Video maksimal 8 MB. Video akan diputar otomatis tanpa suara di latar undangan.</p>
           </div>
 
           <div>
-            <label class="text-xs font-semibold">Foto Sampul (opsional, jika latar berupa video)</label>
+            <label class="text-xs font-semibold">Foto Pasangan</label>
             <div class="flex flex-col md:flex-row gap-2 mt-1">
               <input id="u_foto" placeholder="Belum ada foto" class="flex-1 px-3.5 py-2 border border-gray-200 rounded-xl text-sm" />
               <button onclick="pickFile('u_foto','image/*',false)" class="px-3.5 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl whitespace-nowrap">Unggah Foto</button>
@@ -325,7 +342,7 @@
   </div>
 
   <script>
-    const DEFAULT_API_URL = window.__GAS_EXEC_URL__ || 'https://script.google.com/macros/s/AKfycbzL2udEugzMD42EFMP46yJViFD58kDOZuy4TbuWybv4-0Z8T9BKG3iYWqWiX36gOh3B/exec';
+    const DEFAULT_API_URL = window.__GAS_EXEC_URL__ || 'https://script.google.com/macros/s/AKfycbxxYPTvPorkKetIa2qnZBpabAHuJhcZwuO1WqBMzl-PXL0c45oiRhiOc45vpGJKzC8/exec';
     const INVITATION_BASE_URL = 'https://mywedding-gamma-lime.vercel.app/';
     let API_URL = localStorage.getItem('wedding_api_url') || DEFAULT_API_URL;
     let AUTH_TOKEN = localStorage.getItem('wedding_auth_token') || '';
@@ -334,7 +351,7 @@
     let DB = { user: null, space: null, pengaturan: [], tabungan: [], budget: [], seserahan: [], vendor: [], tamu: [], kua: [] };
 
     const fmtRp = (n) => 'Rp ' + Math.max(0, Number(n) || 0).toLocaleString('id-ID');
-    const getSetting = (k, fb = '') => DB.pengaturan.find(p => p.Key === k)?.Value ?? fb;
+    const getSetting = (k, fb = '') => DB.pengaturan.filter(p => p.Key === k).pop()?.Value ?? fb;
     const isGasIframe = () => Boolean(window.google && google.script && google.script.run);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const DEFAULT_WA_TEMPLATE = `Yth. Bapak/Ibu/Saudara/i
@@ -358,10 +375,8 @@ Mohon maaf undangan hanya dibagikan melalui pesan ini.
 Terima kasih atas perhatian dan doa restunya.`;
     const inviteUrl = (code, guestName = '') => {
       const guestSlug = slugify(guestName);
-      const params = new URLSearchParams();
-      params.set('t', code);
-      const path = guestSlug ? encodeURIComponent(guestSlug) : 'undangan.html';
-      return `${INVITATION_BASE_URL}${path}?${params.toString()}`;
+      // Format aman ?t=KODE&nama=slug agar kode tidak tercampur dengan nama tamu di parser mana pun
+      return `${INVITATION_BASE_URL}undangan?t=${encodeURIComponent(code)}${guestSlug ? '&nama=' + encodeURIComponent(guestSlug) : ''}`;
     };
     function formatTanggalUndangan(value) {
       if (!value) return 'Tanggal belum diatur';
@@ -663,6 +678,8 @@ Terima kasih atas perhatian dan doa restunya.`;
 
     const UNDANGAN_FIELDS = [
       ['u_pria', 'nama_pria'], ['u_wanita', 'nama_wanita'], ['u_tanggal', 'tanggal_nikah'], ['u_waktu', 'waktu_nikah'],
+      ['u_tanggal_akad', 'tanggal_akad'], ['u_waktu_akad', 'waktu_akad'],
+      ['u_urutan_pria', 'urutan_pria'], ['u_ortu_pria', 'ortu_pria'], ['u_urutan_wanita', 'urutan_wanita'], ['u_ortu_wanita', 'ortu_wanita'],
       ['u_venue', 'venue_utama'], ['u_alamat', 'alamat_venue'], ['u_maps', 'link_maps'], ['u_foto', 'foto_cover'],
       ['u_galeri', 'galeri'], ['u_musik', 'musik_undangan'], ['u_pembuka', 'pesan_pembuka'], ['u_kutipan', 'kutipan'],
       ['u_tema', 'tema_undangan'], ['u_bg', 'bg_media'], ['u_bg_tipe', 'bg_tipe'],
@@ -670,7 +687,7 @@ Terima kasih atas perhatian dan doa restunya.`;
       ['u_bank_aktif', 'bank_aktif'], ['u_qris_aktif', 'qris_aktif'], ['u_qris', 'qris_url']
     ];
 
-    function undanganBase() { return `${INVITATION_BASE_URL}undangan.html`; }
+    function undanganBase() { return `${INVITATION_BASE_URL}undangan`; }
     function undanganLink() {
       const slug = getSetting('slug_undangan', '');
       return slug ? `${undanganBase()}?u=${encodeURIComponent(slug)}` : '';
@@ -715,6 +732,16 @@ Terima kasih atas perhatian dan doa restunya.`;
         const first = document.getElementById(id).value.split(',')[0].trim();
         const isVid = id === 'u_bg' && document.getElementById('u_bg_tipe').value === 'video';
         if (prev) { prev.src = isVid ? '' : first; prev.classList.toggle('hidden', !first || isVid); }
+        if (id === 'u_bg') {
+          const vprev = document.getElementById('u_bg_vid_prev');
+          if (vprev) {
+            const driveMatch = /drive\.google\.com\/uc\?export=(?:download|open)&id=([\w-]+)/.exec(first);
+            const vUrl = driveMatch ? 'https://drive.usercontent.google.com/download?id=' + driveMatch[1] + '&export=download&confirm=t' : first;
+            vprev.src = isVid && first ? vUrl : '';
+            vprev.classList.toggle('hidden', !first || !isVid);
+            if (isVid && first) vprev.play().catch(() => {});
+          }
+        }
       });
       updateSlugPreview();
       const prev = document.getElementById('u-preview');
@@ -786,7 +813,7 @@ Terima kasih atas perhatian dan doa restunya.`;
     }
 
     async function uploadUndanganFile(file, id, multiple) {
-      const st = document.getElementById(id + '_st') || document.getElementById(id + '_st');
+      const st = document.getElementById(id + '_st');
       const isImg = file.type.startsWith('image/');
       const isAudio = file.type.startsWith('audio/');
       const isVid = file.type.startsWith('video/');
@@ -813,6 +840,15 @@ Terima kasih atas perhatian dan doa restunya.`;
         if (st) st.textContent = 'Berhasil diunggah. Klik "Simpan Undangan Digital" di bawah.';
         const prev = document.getElementById(id + '_prev');
         if (prev && isImg) { prev.src = res.url; prev.classList.remove('hidden'); }
+        if (id === 'u_bg') {
+          const vprev = document.getElementById('u_bg_vid_prev');
+          if (prev && isVid) { prev.src = ''; prev.classList.add('hidden'); }
+          if (vprev) {
+            vprev.src = isVid ? res.url : '';
+            vprev.classList.toggle('hidden', !isVid);
+            if (isVid) vprev.play().catch(() => {});
+          }
+        }
         if (id === 'u_qris' && st) st.textContent = 'QRIS berhasil diunggah. Simpan undangan untuk menerapkan perubahan.';
       } catch (err) {
         if (st) st.textContent = '';
