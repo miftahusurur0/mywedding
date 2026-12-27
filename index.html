@@ -322,6 +322,7 @@
 
   <script>
     const DEFAULT_API_URL = window.__GAS_EXEC_URL__ || 'https://script.google.com/macros/s/AKfycbzL2udEugzMD42EFMP46yJViFD58kDOZuy4TbuWybv4-0Z8T9BKG3iYWqWiX36gOh3B/exec';
+    const INVITATION_BASE_URL = 'https://mywedding-gamma-lime.vercel.app/';
     let API_URL = localStorage.getItem('wedding_api_url') || DEFAULT_API_URL;
     let AUTH_TOKEN = localStorage.getItem('wedding_auth_token') || '';
     let AUTH_MODE = 'loginEmail';
@@ -333,7 +334,7 @@
     const isGasIframe = () => Boolean(window.google && google.script && google.script.run);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const inviteUrl = (code) => {
-      const base = window.__GAS_EXEC_URL__ || API_URL;
+      const base = INVITATION_BASE_URL;
       const slug = getSetting('slug_undangan', '');
       return slug
         ? `${base}?u=${encodeURIComponent(slug)}&t=${encodeURIComponent(code)}`
@@ -547,7 +548,7 @@
       ['u_bank_aktif', 'bank_aktif'], ['u_qris_aktif', 'qris_aktif'], ['u_qris', 'qris_url']
     ];
 
-    function undanganBase() { return window.__GAS_EXEC_URL__ || API_URL; }
+    function undanganBase() { return INVITATION_BASE_URL; }
     function undanganLink() {
       const slug = getSetting('slug_undangan', '');
       return slug ? `${undanganBase()}?u=${encodeURIComponent(slug)}` : '';
