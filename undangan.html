@@ -405,16 +405,18 @@ async function kirimRsvp(d) {
       d.jumlahHadir = res.jumlah;
       d.ucapan = payload.ucapan;
       msg.textContent = thankYouMessage(status);
-      if (payload.ucapan) {
-        d.ucapanList = [{ nama: d.tamu, status, ucapan: payload.ucapan, waktu: Date.now() }, ...d.ucapanList.filter(u => u.nama !== d.tamu)].slice(0, 60);
-        let history = document.getElementById('wish-history-list');
-        if (!history) {
-          const panel = document.querySelector('.rsvp-panel');
-          if (panel) panel.insertAdjacentHTML('beforeend', `<div class="wish-history"><p class="orn">${esc(TEXT.ucapan).toUpperCase()}</p><div class="wish-list" id="wish-history-list">${renderUcapanHistory(d.ucapanList)}</div></div>`);
-          history = document.getElementById('wish-history-list');
-        }
-        if (history) history.innerHTML = renderUcapanHistory(d.ucapanList);
+      d.ucapanList = [
+        ...(payload.ucapan ? [{ nama: d.tamu, status, ucapan: payload.ucapan, waktu: Date.now() }] : []),
+        ...d.ucapanList.filter(u => u.nama !== d.tamu)
+      ].slice(0, 60);
+      let history = document.getElementById('wish-history-list');
+      if (d.ucapanList.length && !history) {
+        const panel = document.querySelector('.rsvp-panel');
+        if (panel) panel.insertAdjacentHTML('beforeend', `<div class="wish-history"><p class="orn">${esc(TEXT.ucapan).toUpperCase()}</p><div class="wish-list" id="wish-history-list">${renderUcapanHistory(d.ucapanList)}</div></div>`);
+        history = document.getElementById('wish-history-list');
       }
+      if (history && d.ucapanList.length) history.innerHTML = renderUcapanHistory(d.ucapanList);
+      else if (history) history.closest('.wish-history').remove();
     } else {
       msg.textContent = res && res.message ? res.message : 'Gagal mengirim. Coba lagi.';
     }
