@@ -134,6 +134,10 @@
         <div class="bg-white rounded-2xl border border-rose-100 p-5 space-y-3">
           <h2 class="font-serif-title text-lg font-bold text-[#7c2235]">Daftar Tamu</h2>
           <p class="text-xs text-gray-600 leading-relaxed">Setiap tamu punya <b>link undangan sendiri</b>. Klik <b>Kirim WhatsApp</b> untuk membuka chat dengan pesan undangan yang sudah terisi, lalu tinggal tekan kirim.</p>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-rose-50 p-3">
+            <p class="text-xs text-gray-600">Pesan WhatsApp otomatis memakai data acara dan link undangan. Templatenya bisa disesuaikan.</p>
+            <button type="button" onclick="openWhatsAppTemplate()" class="shrink-0 px-3 py-2 border border-[#7c2235] text-[#7c2235] text-xs font-semibold rounded-xl">Atur Template Pesan</button>
+          </div>
           <div class="flex flex-col md:flex-row gap-2 pt-1">
             <input id="tamu-search" oninput="renderAll()" placeholder="Cari nama tamu..." class="flex-1 px-3.5 py-2 border border-gray-200 rounded-xl text-sm" />
             <button onclick="openAddTamu()" class="px-4 py-2 bg-[#7c2235] text-white text-xs font-semibold rounded-xl">+ Tambah Tamu</button>
@@ -333,6 +337,25 @@
     const getSetting = (k, fb = '') => DB.pengaturan.find(p => p.Key === k)?.Value ?? fb;
     const isGasIframe = () => Boolean(window.google && google.script && google.script.run);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const DEFAULT_WA_TEMPLATE = `Yth. Bapak/Ibu/Saudara/i
+{nama_tamu}
+Di Tempat
+-----------
+
+Dengan segala kerendahan hati, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami.
+
+The Wedding Of {nama_pria} & {nama_wanita}
+
+🗓️ Tanggal: {tanggal}
+🕛 Pukul: {waktu} WIB
+📍 Lokasi: {lokasi}
+
+Link undangan bisa diakses lengkap di:
+{link_undangan}
+
+Merupakan suatu kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.
+Mohon maaf undangan hanya dibagikan melalui pesan ini.
+Terima kasih atas perhatian dan doa restunya.`;
     const inviteUrl = (code, guestName = '') => {
       const guestSlug = slugify(guestName);
       const params = new URLSearchParams();
@@ -340,11 +363,65 @@
       const path = guestSlug ? encodeURIComponent(guestSlug) : 'undangan.html';
       return `${INVITATION_BASE_URL}${path}?${params.toString()}`;
     };
+    function formatTanggalUndangan(value) {
+      if (!value) return 'Tanggal belum diatur';
+      const date = new Date(String(value).slice(0, 10) + 'T00:00:00');
+      return Number.isNaN(date.getTime())
+        ? String(value)
+        : date.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function whatsappInvitationMessage(t) {
+      const template = getSetting('whatsapp_template', DEFAULT_WA_TEMPLATE);
+      const replacements = {
+        nama_tamu: t.NamaTamu || 'Bapak/Ibu/Saudara/i',
+        nama_pria: getSetting('nama_pria', 'Nama Mempelai Pria'),
+        nama_wanita: getSetting('nama_wanita', 'Nama Mempelai Wanita'),
+        tanggal: formatTanggalUndangan(getSetting('tanggal_nikah', '')),
+        waktu: getSetting('waktu_nikah', 'Waktu belum diatur'),
+        lokasi: [getSetting('venue_utama', ''), getSetting('alamat_venue', '')].filter(Boolean).join(' - ') || 'Lokasi belum diatur',
+        link_undangan: inviteUrl(t.KodeUndangan, t.NamaTamu)
+      };
+      return String(template || DEFAULT_WA_TEMPLATE).replace(/\{([a-z_]+)\}/g, (placeholder, key) =>
+        Object.prototype.hasOwnProperty.call(replacements, key) ? replacements[key] : placeholder
+      );
+    }
+
     function waLink(t) {
       let no = String(t.NoWA || '').replace(/\D/g, '');
       if (no.startsWith('0')) no = '62' + no.slice(1);
-      const msg = `Halo ${t.NamaTamu}, dengan hormat kami mengundang Anda ke pernikahan kami.\nLihat undangan digital: ${inviteUrl(t.KodeUndangan, t.NamaTamu)}`;
-      return `https://wa.me/${no}?text=${encodeURIComponent(msg)}`;
+      return `https://wa.me/${no}?text=${encodeURIComponent(whatsappInvitationMessage(t))}`;
+    }
+
+    function openWhatsAppTemplate() {
+      document.getElementById('modal-title').textContent = 'Template Pesan WhatsApp';
+      const form = document.getElementById('modal-form');
+      const template = getSetting('whatsapp_template', DEFAULT_WA_TEMPLATE);
+      form.innerHTML = `
+        <p class="text-xs text-gray-600">Ubah susunan dan kata-katanya. Placeholder akan otomatis diisi dari data undangan:</p>
+        <p class="text-[11px] text-gray-500">{nama_tamu}, {nama_pria}, {nama_wanita}, {tanggal}, {waktu}, {lokasi}, {link_undangan}</p>
+        <textarea name="template" required rows="16" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm leading-relaxed"></textarea>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-gray-100 rounded-xl text-sm font-semibold">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 bg-[#7c2235] text-white rounded-xl text-sm font-semibold">Simpan Template</button>
+        </div>`;
+      form.querySelector('textarea[name="template"]').value = template;
+      form.onsubmit = async event => {
+        event.preventDefault();
+        const nextTemplate = form.querySelector('textarea[name="template"]').value.trim();
+        if (!nextTemplate) return showAlert('Template pesan tidak boleh kosong.');
+        try {
+          const result = await apiPost({ action: 'updateSetting', data: { Key: 'whatsapp_template', Value: nextTemplate } });
+          if (!okResp(result)) return;
+          DB.pengaturan = DB.pengaturan.filter(setting => setting.Key !== 'whatsapp_template');
+          DB.pengaturan.push({ Key: 'whatsapp_template', Value: nextTemplate });
+          closeModal();
+          showAlert('Template pesan WhatsApp berhasil disimpan.', 'success');
+        } catch (error) {
+          showAlert(error);
+        }
+      };
+      document.getElementById('modal-overlay').classList.remove('hidden');
     }
 
 
