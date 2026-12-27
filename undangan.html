@@ -46,6 +46,35 @@
   .para.light { color:#fff; }
   .wrap { max-width:520px; margin:0 auto; padding:56px 24px; }
   .sec { padding:48px 0; border-top:1px solid rgba(127,127,127,.2); text-align:center; }
+  .invite-main { position:relative; width:100%; max-width:560px; min-height:100vh; margin:0 auto; padding-bottom:calc(104px + env(safe-area-inset-bottom)); background:var(--bg); box-shadow:0 0 42px rgba(45,31,34,.08); }
+  .invite-main .sec { scroll-margin-top:16px; padding:34px 0; }
+  .invite-main .wrap { padding:32px 22px; }
+  .opened-hero { position:relative; display:flex; min-height:min(78svh,720px); flex-direction:column; align-items:center; justify-content:center; overflow:hidden; padding:56px 24px 44px; border-top:0; background:radial-gradient(ellipse at 50% 42%,var(--card) 0%,var(--bg) 74%); }
+  .opened-hero-content { position:relative; z-index:3; display:flex; width:100%; flex-direction:column; align-items:center; animation:cover-content-in .9s .2s both; }
+  .opened-hero .cover-photo-frame { width:clamp(150px,40vw,210px); margin:18px 0 10px; }
+  .opened-hero .names { margin:8px 0; color:var(--primary); font-family:'Great Vibes',var(--title); font-size:clamp(40px,10vw,62px); line-height:1.15; }
+  .opened-hero .quote { max-width:420px; margin-top:10px; }
+  .inside-floral { position:absolute; z-index:2; width:clamp(82px,22vw,145px); pointer-events:none; opacity:0; filter:drop-shadow(0 4px 7px rgba(55,35,30,.1)); }
+  .inside-floral svg { display:block; width:100%; height:auto; transform-origin:20% 20%; }
+  .inside-floral.top-left { top:0; left:0; }
+  .inside-floral.top-right { top:0; right:0; }
+  .inside-floral.bottom-left { bottom:0; left:0; }
+  .inside-floral.bottom-right { right:0; bottom:0; }
+  .invite-main.is-open .inside-floral.top-left { animation:floral-enter-tl 1.1s .12s both cubic-bezier(.2,.8,.2,1); }
+  .invite-main.is-open .inside-floral.top-right { animation:floral-enter-tr 1.1s .28s both cubic-bezier(.2,.8,.2,1); }
+  .invite-main.is-open .inside-floral.bottom-left { animation:floral-enter-bl 1.1s .44s both cubic-bezier(.2,.8,.2,1); }
+  .invite-main.is-open .inside-floral.bottom-right { animation:floral-enter-br 1.1s .6s both cubic-bezier(.2,.8,.2,1); }
+  .invite-main.is-open .inside-floral svg { animation:floral-sway 6s ease-in-out 1.2s infinite alternate; }
+  .invite-nav { position:fixed; z-index:20; bottom:calc(12px + env(safe-area-inset-bottom)); left:50%; display:flex; width:min(calc(100% - 28px),440px); justify-content:space-around; gap:4px; padding:8px 10px; border:1px solid color-mix(in srgb,var(--accent) 45%,transparent); border-radius:999px; background:color-mix(in srgb,var(--card) 92%,transparent); box-shadow:0 8px 26px rgba(45,31,34,.16); transform:translateX(-50%); backdrop-filter:blur(14px); }
+  .invite-nav a { display:grid; min-width:48px; min-height:42px; flex:1; place-items:center; border-radius:999px; color:var(--primary); text-decoration:none; transition:background .2s,transform .2s; }
+  .invite-nav a:hover, .invite-nav a:focus-visible { background:color-mix(in srgb,var(--accent) 20%,transparent); transform:translateY(-2px); outline:none; }
+  .invite-nav svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .invite-main .para { background-attachment:scroll; }
+  .invite-main .para > .wrap { padding-top:42px; padding-bottom:42px; }
+  .invite-main .music { bottom:calc(76px + env(safe-area-inset-bottom)); }
+  #cover:not(.hidden) ~ .music { display:none; }
+  @media (min-width:700px) { .invite-main { margin:22px auto; min-height:calc(100vh - 44px); border-radius:30px; } .opened-hero { min-height:680px; } }
+  @media (max-width:480px) { .invite-main .sec { padding:26px 0; } .invite-main .wrap { padding:26px 18px; } .opened-hero { min-height:calc(100svh - 72px); padding:46px 18px 36px; } .inside-floral { width:clamp(76px,24vw,110px); } .invite-nav { width:min(calc(100% - 24px),440px); } .invite-main .music { bottom:calc(72px + env(safe-area-inset-bottom)); } }
   .orn { color:var(--accent); letter-spacing:.4em; font-size:13px; }
   .names { font-family:var(--title); font-weight:400; font-size:clamp(30px,8vw,44px); color:var(--primary); margin:12px 0; }
   .muted { color:var(--muted); }
@@ -109,7 +138,7 @@
   @media (prefers-reduced-motion:reduce) { .card:before, .card:after, .music.is-playing .record { animation:none; } }
   @media (max-width:480px) { .cover { min-height:100svh; padding:42px 18px; } .cover-floral { width:clamp(92px,29vw,138px); } .cover-intro { max-width:340px; font-size:12px; } }
   @media (max-height:680px) and (min-width:481px) { .cover { min-height:680px; padding-top:32px; padding-bottom:32px; } .cover-photo-frame { width:150px; margin:12px 0 4px; } }
-  @media (prefers-reduced-motion:reduce) { .cover-content, .cover-floral, .cover-floral svg { animation:none !important; } .cover-floral { opacity:.88; } .cover-floral.top-left { transform:none; } .cover-floral.top-right { transform:scaleX(-1); } .cover-floral.bottom-left { transform:scaleY(-1); } .cover-floral.bottom-right { transform:scale(-1); } }
+  @media (prefers-reduced-motion:reduce) { .cover-content, .cover-floral, .cover-floral svg, .opened-hero-content, .inside-floral, .inside-floral svg { animation:none !important; } .cover-floral, .inside-floral { opacity:.88; } .cover-floral.top-left, .inside-floral.top-left { transform:none; } .cover-floral.top-right, .inside-floral.top-right { transform:scaleX(-1); } .cover-floral.bottom-left, .inside-floral.bottom-left { transform:scaleY(-1); } .cover-floral.bottom-right, .inside-floral.bottom-right { transform:scale(-1); } }
 </style>
 </head>
 <body>
@@ -261,7 +290,7 @@ function rsvpBlock(d) {
       <p class="orn">${esc(TEXT.ucapan).toUpperCase()}</p>
       <div class="wish-list" id="wish-history-list">${renderUcapanHistory(d.ucapanList)}</div>
     </div>` : '';
-  return `<section class="sec"><div class="wrap">
+  return `<section class="sec" id="rsvp"><div class="wrap">
     <p class="orn">${esc(TEXT.rsvp).toUpperCase()}</p>
     <div class="card rsvp-panel">${form}${history}</div>
   </div></section>`;
@@ -295,7 +324,7 @@ function transferBlock(d) {
     <button class="copy" onclick="salinRekening()">Salin nomor rekening</button>` : '';
   const ew = showBank && d.ewallet ? `<p class="muted" style="margin-top:14px">${esc(d.ewallet)}</p>` : '';
   const qrisBlock = showQris ? `<div class="card" style="color:var(--text);margin-top:16px"><p class="big">QRIS</p><p class="muted">Pindai kode QR untuk memberikan tanda kasih.</p><img class="qris-image" src="${esc(d.qris)}" alt="Kode QRIS" loading="lazy"></div>` : '';
-  return `<section class="sec para light" style="background-image:${paraImage(d) ? `url('${esc(paraImage(d))}')` : 'none'}">
+  return `<section class="sec para light" id="hadiah" style="background-image:${paraImage(d) ? `url('${esc(paraImage(d))}')` : 'none'}">
     <div class="wrap"><p class="orn">${esc(TEXT.transfer).toUpperCase()}</p>
       <p class="quote" style="color:#fff">${esc(TEXT.transferInfo)}</p>
       ${rekBlock ? `<div style="margin-top:18px">${rekBlock}${ew}</div>` : ''}
@@ -335,6 +364,7 @@ function render(d) {
   const floralCorners = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
     .map(position => floralCorner.replace('cover-floral', `cover-floral ${position}`).replace('</svg>', '</svg></div>'))
     .join('');
+  const insideFloralCorners = floralCorners.replace(/cover-floral/g, 'inside-floral');
   const videoBg = d.bgTipe === 'video' && d.bgUrl
     ? `<video class="bgvid" src="${esc(d.bgUrl)}" autoplay muted loop playsinline></video>` : '';
   const coverBg = d.bgTipe !== 'video' && d.bgUrl ? `background-image:url('${esc(d.bgUrl)}')` : '';
@@ -355,13 +385,8 @@ function render(d) {
       </div>
     </section>`;
 
-  const pImg = paraImage(d);
-  const para = (inner, light) => `<section class="sec para ${light ? 'light' : ''}" style="${pImg ? `background-image:url('${esc(pImg)}')` : ''}"><div class="wrap">${inner}</div></section>`;
-
-  const pembuka = para(`<p class="quote">${esc(d.pembuka)}</p>`, true);
-
   const countdown = targetDate(d) ? `
-    <section class="sec"><div class="wrap">
+    <section class="sec" id="countdown"><div class="wrap">
       <p class="orn">${esc(TEXT.hitung).toUpperCase()}</p>
       <div class="cd">
         <div><b id="cd-d">--</b><span>Hari</span></div>
@@ -371,7 +396,7 @@ function render(d) {
       </div></div></section>` : '';
 
   const venue = `
-    <section class="sec"><div class="wrap">
+    <section class="sec" id="acara"><div class="wrap">
       <p class="orn">${esc(TEXT.lokasi).toUpperCase()}</p>
       <div class="card">
         <p class="big">${esc(fmtTanggal(d.tanggal))}</p>
@@ -385,22 +410,35 @@ function render(d) {
       </div></div></section>`;
 
   const galeri = d.galeri.length ? `
-    <section class="sec"><div class="wrap">
+    <section class="sec" id="galeri"><div class="wrap">
       <p class="orn">GALERI</p>
       <div class="gal">${d.galeri.map(u => `<img src="${esc(u)}" alt="Foto" loading="lazy" />`).join('')}</div>
     </div></section>` : '';
 
-  const kutipan = d.kutipan ? para(`<p class="quote">${esc(d.kutipan)}</p>`, true) : '';
+  const navigationItems = [
+    ['main-top', 'Beranda', '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
+    ['acara', 'Acara', '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'],
+    ...(d.galeri.length ? [['galeri', 'Galeri', '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>']] : []),
+    ...(d.kode ? [['rsvp', 'Konfirmasi', '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>']] : []),
+    ...((d.bankAktif && (d.rekening || d.ewallet)) || (d.qrisAktif && d.qris) ? [['hadiah', 'Tanda kasih', '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8H7a3 3 0 1 1 3-3c0 2 2 3 2 3Zm0 0h5a3 3 0 1 0-3-3c0 2-2 3-2 3Z"/>']] : [])
+  ];
+  const navigation = `<nav class="invite-nav" aria-label="Navigasi undangan">${navigationItems.map(([id, label, icon]) => `<a href="#${id}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></a>`).join('')}</nav>`;
+  const openedHero = `
+    <section class="sec opened-hero" id="main-top">
+      ${insideFloralCorners}
+      <div class="opened-hero-content">
+        <p class="orn">THE WEDDING OF</p>
+        ${photo}
+        <h2 class="names">${esc(d.pria)} &amp; ${esc(d.wanita)}</h2>
+        <p class="quote">${esc(d.kutipan || d.pembuka)}</p>
+      </div>
+    </section>`;
 
   document.getElementById('app').innerHTML = cover + `
-    <main id="main" class="hidden">
-      <section class="sec"><div class="wrap">
-        <p class="orn">BISMILLAH</p>
-        <h2 class="names">${esc(d.pria)} &amp; ${esc(d.wanita)}</h2>
-        <p class="muted">Putra dan Putri Tercinta</p>
-      </div></section>
-      ${pembuka}${countdown}${venue}${galeri}${rsvpBlock(d)}${transferBlock(d)}${kutipan}
+    <main id="main" class="invite-main hidden">
+      ${openedHero}${countdown}${venue}${galeri}${rsvpBlock(d)}${transferBlock(d)}
       <footer><p>${esc(TEXT.footer)}</p><p style="margin-top:12px">${esc(d.pria)} &amp; ${esc(d.wanita)}</p></footer>
+      ${navigation}
     </main>
     ${d.musik ? '<button class="music" id="music-btn" type="button" aria-label="Putar musik" aria-pressed="false"><span class="record" aria-hidden="true"></span></button>' : ''}`;
 
@@ -417,6 +455,7 @@ function render(d) {
 function openInvitation(d) {
   document.getElementById('cover').classList.add('hidden');
   document.getElementById('main').classList.remove('hidden');
+  document.getElementById('main').classList.add('is-open');
   window.scrollTo(0, 0);
   if (d.musik) {
     const audio = new Audio(d.musik);
