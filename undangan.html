@@ -50,6 +50,13 @@
   .invite-main .sec { scroll-margin-top:16px; padding:34px 0; }
   .invite-main .wrap { padding:32px 22px; }
   .opened-hero { position:relative; display:flex; min-height:min(78svh,720px); flex-direction:column; align-items:center; justify-content:center; overflow:hidden; padding:56px 24px 44px; border-top:0; background:radial-gradient(ellipse at 50% 42%,var(--card) 0%,var(--bg) 74%); }
+  .opened-hero-waves { position:absolute; z-index:1; top:31%; left:50%; width:132%; height:clamp(190px,42vh,310px); overflow:visible; transform:translateX(-50%); pointer-events:none; }
+  .opened-hero-waves path { transform-box:fill-box; transform-origin:center; animation-play-state:paused; }
+  .invite-main.is-playing .opened-hero-waves path { animation-play-state:running; }
+  .opened-hero-waves .wave-back { fill:#d1b9a6; opacity:.72; animation:wave-beat 3.1s ease-in-out infinite alternate; }
+  .opened-hero-waves .wave-mid { fill:#ac8b73; opacity:.88; animation:wave-beat 2.4s .18s ease-in-out infinite alternate-reverse; }
+  .opened-hero-waves .wave-front { fill:#c4a58c; opacity:.7; animation:wave-beat 1.9s .32s ease-in-out infinite alternate; }
+  @keyframes wave-beat { from { transform:translateX(-1.5%) scaleY(.94); } to { transform:translateX(1.5%) scaleY(1.06); } }
   .opened-hero-content { position:relative; z-index:3; display:flex; width:100%; flex-direction:column; align-items:center; animation:cover-content-in .9s .2s both; }
   .opened-hero .cover-photo-frame { width:clamp(150px,40vw,210px); margin:18px 0 10px; }
   .opened-hero .names { margin:8px 0; color:var(--primary); font-family:'Great Vibes',var(--title); font-size:clamp(40px,10vw,62px); line-height:1.15; }
@@ -138,7 +145,7 @@
   @media (prefers-reduced-motion:reduce) { .card:before, .card:after, .music.is-playing .record { animation:none; } }
   @media (max-width:480px) { .cover { min-height:100svh; padding:42px 18px; } .cover-floral { width:clamp(92px,29vw,138px); } .cover-intro { max-width:340px; font-size:12px; } }
   @media (max-height:680px) and (min-width:481px) { .cover { min-height:680px; padding-top:32px; padding-bottom:32px; } .cover-photo-frame { width:150px; margin:12px 0 4px; } }
-  @media (prefers-reduced-motion:reduce) { .cover-content, .cover-floral, .cover-floral svg, .opened-hero-content, .inside-floral, .inside-floral svg { animation:none !important; } .cover-floral, .inside-floral { opacity:.88; } .cover-floral.top-left, .inside-floral.top-left { transform:none; } .cover-floral.top-right, .inside-floral.top-right { transform:scaleX(-1); } .cover-floral.bottom-left, .inside-floral.bottom-left { transform:scaleY(-1); } .cover-floral.bottom-right, .inside-floral.bottom-right { transform:scale(-1); } }
+  @media (prefers-reduced-motion:reduce) { .cover-content, .cover-floral, .cover-floral svg, .opened-hero-content, .inside-floral, .inside-floral svg, .opened-hero-waves path { animation:none !important; } .cover-floral, .inside-floral { opacity:.88; } .cover-floral.top-left, .inside-floral.top-left { transform:none; } .cover-floral.top-right, .inside-floral.top-right { transform:scaleX(-1); } .cover-floral.bottom-left, .inside-floral.bottom-left { transform:scaleY(-1); } .cover-floral.bottom-right, .inside-floral.bottom-right { transform:scale(-1); } }
 </style>
 </head>
 <body>
@@ -425,6 +432,11 @@ function render(d) {
   const navigation = `<nav class="invite-nav" aria-label="Navigasi undangan">${navigationItems.map(([id, label, icon]) => `<a href="#${id}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></a>`).join('')}</nav>`;
   const openedHero = `
     <section class="sec opened-hero" id="main-top">
+      <svg class="opened-hero-waves" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+        <path class="wave-back" d="M0 112C120 70 200 142 322 108S510 62 632 104s230 46 368-24v204c-130-37-246 20-372-10s-217-54-347-12S66 280 0 308Z"/>
+        <path class="wave-mid" d="M0 148c131-60 230 22 357-15s202-35 325 14 223 42 318-15v208c-120-36-226 17-350-12s-231-48-358-4S66 312 0 352Z"/>
+        <path class="wave-front" d="M0 183c123-52 230 32 360-2s205-32 331 14 207 34 309-6v211H0Z"/>
+      </svg>
       ${insideFloralCorners}
       <div class="opened-hero-content">
         <p class="orn">THE WEDDING OF</p>
@@ -463,6 +475,7 @@ function openInvitation(d) {
     const btn = document.getElementById('music-btn');
     const setPlaying = playing => {
       btn.classList.toggle('is-playing', playing);
+      document.getElementById('main').classList.toggle('is-playing', playing);
       btn.setAttribute('aria-pressed', String(playing));
       btn.setAttribute('aria-label', playing ? 'Jeda musik' : 'Putar musik');
     };
