@@ -465,7 +465,6 @@ function processPostPayload(payload) {
   const session = verifyToken(token);
   if (!session) throw new Error('Sesi berakhir, silakan login kembali');
 
-  if (action === 'deleteUcapanRsvp') return deleteUcapanRsvp_(session.spaceId, id);
   if (action === 'uploadFile') {
     return JSON.parse(uploadFile(JSON.stringify({
       token: token,
@@ -703,23 +702,6 @@ function submitRsvp_(p) {
     }
   }
   return { status: 'error', message: 'Undangan tidak ditemukan' };
-}
-
-function deleteUcapanRsvp_(spaceId, id) {
-  const sh = getDb_().getSheetByName('Tamu');
-  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  const cId = headers.indexOf('ID');
-  const cSpace = headers.indexOf('SpaceID');
-  const cUcapan = headers.indexOf('UcapanRSVP');
-  if ([cId, cSpace, cUcapan].some(index => index < 0)) throw new Error('Kolom data ucapan tidak ditemukan');
-  const rows = sh.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][cId]) === String(id) && String(rows[i][cSpace]) === String(spaceId)) {
-      sh.getRange(i + 1, cUcapan + 1).clearContent();
-      return { status: 'success' };
-    }
-  }
-  return { status: 'error', message: 'Ucapan tidak ditemukan' };
 }
 
 // ---------- Admin: ganti link satu tamu (kode lama tidak berlaku lagi) ----------

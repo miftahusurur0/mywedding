@@ -370,8 +370,53 @@
     }
     function showAlert(m, icon = 'error') {
       const text = friendlyMsg(m);
-      if (window.Swal) return Swal.fire({ text, icon, confirmButtonText: 'OK', confirmButtonColor: '#7c2235' });
-      alert(text);
+      return sweetAlert({ text, icon, confirmButtonText: 'OK', confirmButtonColor: '#7c2235' });
+    }
+
+    function sweetAlert(options) {
+      if (typeof window.Swal?.fire === 'function') return window.Swal.fire(options);
+      return new Promise(resolve => {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(35,20,24,.48)';
+        const dialog = document.createElement('div');
+        dialog.setAttribute('role', 'alertdialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.style.cssText = 'width:min(100%,420px);padding:28px;border-radius:22px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.22);color:#2d1f22;text-align:center;font-family:inherit';
+        const heading = document.createElement('h2');
+        heading.textContent = options.title || ({ success: 'Berhasil', warning: 'Perhatian', info: 'Informasi' }[options.icon] || 'Terjadi kesalahan');
+        heading.style.cssText = 'margin:0 0 10px;color:#7c2235;font-size:20px;font-weight:700';
+        const message = document.createElement('p');
+        message.textContent = options.text || '';
+        message.style.cssText = 'margin:0 0 22px;line-height:1.55;font-size:14px';
+        const buttons = document.createElement('div');
+        buttons.style.cssText = 'display:flex;justify-content:center;gap:10px';
+        const onKeydown = event => { if (event.key === 'Escape') close(false); };
+        const close = isConfirmed => {
+          document.removeEventListener('keydown', onKeydown);
+          overlay.remove();
+          resolve({ isConfirmed });
+        };
+        if (options.showCancelButton) {
+          const cancel = document.createElement('button');
+          cancel.type = 'button';
+          cancel.textContent = options.cancelButtonText || 'Batal';
+          cancel.style.cssText = 'padding:10px 18px;border:1px solid #e8dfe1;border-radius:12px;background:#fff;color:#55464a;font:inherit;cursor:pointer';
+          cancel.onclick = () => close(false);
+          buttons.appendChild(cancel);
+        }
+        const confirm = document.createElement('button');
+        confirm.type = 'button';
+        confirm.textContent = options.confirmButtonText || 'OK';
+        confirm.style.cssText = 'padding:10px 20px;border:0;border-radius:12px;background:#7c2235;color:#fff;font:inherit;font-weight:600;cursor:pointer';
+        confirm.onclick = () => close(true);
+        buttons.appendChild(confirm);
+        dialog.append(heading, message, buttons);
+        overlay.appendChild(dialog);
+        overlay.addEventListener('click', event => { if (event.target === overlay) close(false); });
+        document.addEventListener('keydown', onKeydown);
+        document.body.appendChild(overlay);
+        confirm.focus();
+      });
     }
 
     async function apiPost(payload) {
@@ -756,7 +801,7 @@
     async function hapusUcapanRsvp(id) {
       const tamu = DB.tamu.find(t => String(t.ID) === String(id));
       if (!tamu || !(await confirmAsk(`Hapus ucapan dari "${tamu.NamaTamu}"? Status kehadiran tetap tersimpan.`, 'Hapus'))) return;
-      const result = await apiPost({ action: 'deleteUcapanRsvp', id });
+      const result = await apiPost({ action: 'update', sheet: 'Tamu', id, data: { UcapanRSVP: '' } });
       if (!okResp(result)) return;
       tamu.UcapanRSVP = '';
       renderRsvp();
@@ -766,11 +811,8 @@
 
     // ---- Daftar Tamu ----
     async function confirmAsk(text, okText) {
-      if (window.Swal) {
-        const r = await Swal.fire({ text, icon: 'warning', showCancelButton: true, confirmButtonText: okText, cancelButtonText: 'Batal', confirmButtonColor: '#7c2235' });
-        return r.isConfirmed;
-      }
-      return confirm(text);
+      const result = await sweetAlert({ text, icon: 'warning', showCancelButton: true, confirmButtonText: okText, cancelButtonText: 'Batal', confirmButtonColor: '#7c2235' });
+      return result.isConfirmed;
     }
 
     function tamuForm(t) {
