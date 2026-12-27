@@ -244,9 +244,10 @@ function ucapanBlock(d) {
     <div class="card" style="text-align:left;margin-top:12px;padding:18px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
         <b>${esc(u.nama)}</b>
-        <span class="note" style="margin:0">${esc(u.status)}</span>
+        <span class="note" style="margin:0">${esc(u.status || 'Belum menjawab')}</span>
       </div>
       <p style="margin-top:8px">${esc(u.ucapan)}</p>
+      ${u.waktu ? `<p class="note" style="margin-top:8px;font-size:11px">${esc(new Date(u.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</p>` : ''}
     </div>`).join('');
   return `<section class="sec"><div class="wrap">
     <p class="orn">${esc(TEXT.ucapan).toUpperCase()}</p>

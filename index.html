@@ -744,8 +744,24 @@
         </div>
         <p class="text-xs font-semibold mt-4 mb-2">Ucapan & Doa (${ucapan.length})</p>
         <div class="space-y-2 max-h-72 overflow-auto">${ucapan.length
-          ? ucapan.map(t => `<div class="text-xs bg-rose-50 rounded-xl p-3"><div class="flex justify-between gap-2"><b>${esc(t.NamaTamu)}</b><span class="px-2 rounded-full ${rsvpClass(t.StatusRSVP)}">${esc(t.StatusRSVP || '-')}</span></div><p class="mt-1 text-gray-700">${esc(t.UcapanRSVP)}</p></div>`).join('')
+          ? ucapan.map(t => `<div class="text-xs bg-rose-50 rounded-xl p-3"><div class="flex justify-between items-start gap-2"><div><b>${esc(t.NamaTamu)}</b><span class="ml-2 px-2 rounded-full ${rsvpClass(t.StatusRSVP)}">${esc(t.StatusRSVP || 'Belum menjawab')}</span></div><button onclick="hapusUcapanRsvp('${esc(t.ID)}')" class="shrink-0 px-2 py-1 text-red-600 border border-red-200 rounded-lg hover:bg-red-50" aria-label="Hapus ucapan dari ${esc(t.NamaTamu)}">Hapus</button></div><p class="mt-1 text-gray-700">${esc(t.UcapanRSVP)}</p>${t.WaktuRSVP ? `<p class="mt-1 text-[10px] text-gray-500">${esc(formatWaktuRsvp(t.WaktuRSVP))}</p>` : ''}</div>`).join('')
           : '<p class="text-xs text-gray-400">Belum ada ucapan. Ucapan dari tamu akan tampil di sini dan di undangan.</p>'}</div>`;
+    }
+
+    function formatWaktuRsvp(value) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    async function hapusUcapanRsvp(id) {
+      const tamu = DB.tamu.find(t => String(t.ID) === String(id));
+      if (!tamu || !(await confirmAsk(`Hapus ucapan dari "${tamu.NamaTamu}"? Status kehadiran tetap tersimpan.`, 'Hapus'))) return;
+      const result = await apiPost({ action: 'deleteUcapanRsvp', id });
+      if (!okResp(result)) return;
+      tamu.UcapanRSVP = '';
+      renderRsvp();
+      renderTamuLinks();
+      showAlert('Ucapan berhasil dihapus. Status kehadiran tetap tersimpan.', 'success');
     }
 
     // ---- Daftar Tamu ----
