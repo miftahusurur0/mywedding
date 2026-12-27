@@ -334,14 +334,11 @@
     const isGasIframe = () => Boolean(window.google && google.script && google.script.run);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const inviteUrl = (code, guestName = '') => {
-      const base = `${INVITATION_BASE_URL}undangan.html`;
-      const slug = getSetting('slug_undangan', '');
       const guestSlug = slugify(guestName);
       const params = new URLSearchParams();
-      if (slug) params.set('u', slug);
       params.set('t', code);
-      if (guestSlug) params.set('nama', guestSlug);
-      return `${base}?${params.toString()}`;
+      const path = guestSlug ? encodeURIComponent(guestSlug) : 'undangan.html';
+      return `${INVITATION_BASE_URL}${path}?${params.toString()}`;
     };
     function waLink(t) {
       let no = String(t.NoWA || '').replace(/\D/g, '');

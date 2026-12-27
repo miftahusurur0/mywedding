@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/:guest",
+      "destination": "/undangan.html"
+    }
+  ]
+}
