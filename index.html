@@ -333,17 +333,20 @@
     const getSetting = (k, fb = '') => DB.pengaturan.find(p => p.Key === k)?.Value ?? fb;
     const isGasIframe = () => Boolean(window.google && google.script && google.script.run);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const inviteUrl = (code) => {
-      const base = INVITATION_BASE_URL;
+    const inviteUrl = (code, guestName = '') => {
+      const base = `${INVITATION_BASE_URL}undangan.html`;
       const slug = getSetting('slug_undangan', '');
-      return slug
-        ? `${base}?u=${encodeURIComponent(slug)}&t=${encodeURIComponent(code)}`
-        : `${base}?undangan=${encodeURIComponent(code)}`;
+      const guestSlug = slugify(guestName);
+      const params = new URLSearchParams();
+      if (slug) params.set('u', slug);
+      params.set('t', code);
+      if (guestSlug) params.set('nama', guestSlug);
+      return `${base}?${params.toString()}`;
     };
     function waLink(t) {
       let no = String(t.NoWA || '').replace(/\D/g, '');
       if (no.startsWith('0')) no = '62' + no.slice(1);
-      const msg = `Halo ${t.NamaTamu}, dengan hormat kami mengundang Anda ke pernikahan kami.\nLihat undangan digital: ${inviteUrl(t.KodeUndangan)}`;
+      const msg = `Halo ${t.NamaTamu}, dengan hormat kami mengundang Anda ke pernikahan kami.\nLihat undangan digital: ${inviteUrl(t.KodeUndangan, t.NamaTamu)}`;
       return `https://wa.me/${no}?text=${encodeURIComponent(msg)}`;
     }
 
@@ -548,7 +551,7 @@
       ['u_bank_aktif', 'bank_aktif'], ['u_qris_aktif', 'qris_aktif'], ['u_qris', 'qris_url']
     ];
 
-    function undanganBase() { return INVITATION_BASE_URL; }
+    function undanganBase() { return `${INVITATION_BASE_URL}undangan.html`; }
     function undanganLink() {
       const slug = getSetting('slug_undangan', '');
       return slug ? `${undanganBase()}?u=${encodeURIComponent(slug)}` : '';
@@ -701,7 +704,7 @@
       if (!el) return;
       el.innerHTML = DB.tamu.length ? DB.tamu.map(t => `<div class="flex flex-col md:flex-row md:items-center gap-2 py-2 border-b border-gray-100">
           <div class="flex-1 min-w-0"><div class="text-sm font-semibold">${esc(t.NamaTamu)}</div>
-            <div class="text-[11px] text-gray-500 break-all">${esc(inviteUrl(t.KodeUndangan))}</div></div>
+            <div class="text-[11px] text-gray-500 break-all">${esc(inviteUrl(t.KodeUndangan, t.NamaTamu))}</div></div>
           <div class="flex flex-wrap gap-2">
             <button onclick="copyTamuLink('${esc(t.KodeUndangan)}')" class="px-3 py-1 text-xs border rounded-lg">Salin</button>
             <button onclick="regenTamuLink('${esc(t.ID)}')" class="px-3 py-1 text-xs border rounded-lg">Ganti link</button>
@@ -788,7 +791,8 @@
     }
 
     function copyTamuLink(code) {
-      navigator.clipboard.writeText(inviteUrl(code)).then(() => showAlert('Link undangan tamu sudah disalin.', 'success'));
+      const tamu = DB.tamu.find(t => String(t.KodeUndangan) === String(code));
+      navigator.clipboard.writeText(inviteUrl(code, tamu?.NamaTamu || '')).then(() => showAlert('Link undangan tamu sudah disalin.', 'success'));
     }
 
     function renderAll() {
@@ -874,8 +878,7 @@
     function openAddVendor() { openModal('Tambah Vendor', `<input name="Kategori" required placeholder="Kategori" class="${inp}"/><input name="NamaVendor" required placeholder="Nama Vendor" class="${inp}"/><input data-money="1" inputmode="numeric" name="NilaiKontrak" value="0" class="${inp}"/><input data-money="1" inputmode="numeric" name="DPTerbayar" value="0" class="${inp}"/>`, (fd) => apiPost({ action: 'add', sheet: 'Vendor', data: Object.fromEntries(fd) })); }
     function openSlugModal() {
       const slug = getSetting('slug_undangan', '');
-      const base = window.__GAS_EXEC_URL__ || API_URL;
-      const link = slug ? `${base}?u=${encodeURIComponent(slug)}` : 'Belum diatur';
+      const link = slug ? undanganLink() : 'Belum diatur';
       openModal('Link Undangan',
         `<p class="text-xs text-gray-500">Contoh: budi-siti (huruf kecil, angka, dan tanda -, 3–40 karakter)</p>
          <input name="slug" value="${esc(slug)}" placeholder="budi-siti" class="${inp}"/>

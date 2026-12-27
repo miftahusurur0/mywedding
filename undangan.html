@@ -103,6 +103,7 @@ const DEFAULTS = {
 // ============ LOGIKA ============
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const hasGas = () => Boolean(window.google && google.script && google.script.run);
+const INVITATION_API_URL = 'https://script.google.com/macros/s/AKfycbzL2udEugzMD42EFMP46yJViFD58kDOZuy4TbuWybv4-0Z8T9BKG3iYWqWiX36gOh3B/exec';
 
 function applyTheme(name) {
   const t = THEMES[name] || THEMES.elegan;
@@ -119,7 +120,8 @@ function fetchInvitation(code, slug) {
     if (hasGas()) {
       google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).gasGetInvitation(code, slug);
     } else {
-      fetch(`${window.__GAS_EXEC_URL__}?api=1&undangan=${encodeURIComponent(code)}&u=${encodeURIComponent(slug)}`)
+      const apiUrl = window.__GAS_EXEC_URL__ || INVITATION_API_URL;
+      fetch(`${apiUrl}?api=1&undangan=${encodeURIComponent(code)}&u=${encodeURIComponent(slug)}`)
         .then(r => r.json()).then(resolve, reject);
     }
   });
